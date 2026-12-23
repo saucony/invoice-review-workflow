@@ -1,0 +1,154 @@
+{
+  "source": "https://github.com/galatiq-ai/galatiq-case-invoices",
+  "commit": "2f150152b962ccd24b35e515e56b04f673d410bc",
+  "files": [
+    {
+      "issuer_path": "README.md",
+      "saved_path": "issuer/README.md",
+      "git_blob": "cf307998db23060b9abaf5396cf40a25cde9a0a4",
+      "bytes": 5739,
+      "sha256": "417ccae708bb4158b3b068bfe2e1467415b61fee38560175b376a35f046033bd"
+    },
+    {
+      "issuer_path": "data/invoices/invoice_1001.txt",
+      "saved_path": "data/invoices/invoice_1001.txt",
+      "git_blob": "cc260190eca9659f2daa6db76d7888f90b0e1a3b",
+      "bytes": 273,
+      "sha256": "7308ab3d7ff26ee338e16ba304e762f0ac90403958d6211cfab36c94eb14dfd1"
+    },
+    {
+      "issuer_path": "data/invoices/invoice_1002.txt",
+      "saved_path": "data/invoices/invoice_1002.txt",
+      "git_blob": "65dc2d61cd749a5054a49920ad3bef207520d2bc",
+      "bytes": 148,
+      "sha256": "c08f8f1d07aa17791fff4b7b25706b011ed230994b9f9058df75f9ef24f9dbd4"
+    },
+    {
+      "issuer_path": "data/invoices/invoice_1003.txt",
+      "saved_path": "data/invoices/invoice_1003.txt",
+      "git_blob": "e30972156ce401715fa6edf874a286d8ccd66bac",
+      "bytes": 279,
+      "sha256": "7e71c764fee9d01f42417e8091b0ad26e8c5ce4a88231b545486fbd613967e09"
+    },
+    {
+      "issuer_path": "data/invoices/invoice_1004.json",
+      "saved_path": "data/invoices/invoice_1004.json",
+      "git_blob": "ac6f2f8bdec44edaab73d65ddf80b97d4011e7fa",
+      "bytes": 487,
+      "sha256": "4cd1081738ded8532a7e5a36107723b26459b165bbf5b6c4bca89c437c13b351"
+    },
+    {
+      "issuer_path": "data/invoices/invoice_1004_revised.json",
+      "saved_path": "data/invoices/invoice_1004_revised.json",
+      "git_blob": "311207d9b2afddcb8c6fcdb57efeea35d1e75f0c",
+      "bytes": 641,
+      "sha256": "4383b9318c589fd835fb247b43fd013c3eab3d0295c55dab72465e71893782d2"
+    },
+    {
+      "issuer_path": "data/invoices/invoice_1005.json",
+      "saved_path": "data/invoices/invoice_1005.json",
+      "git_blob": "8edcdd71db30e58b474d71d7eebc1f25c7375f10",
+      "bytes": 560,
+      "sha256": "ab99b9f5a37071378f0c824a63af4776ebafe37be1b04b3e97c4874ebd6a31ac"
+    },
+    {
+      "issuer_path": "data/invoices/invoice_1006.csv",
+      "saved_path": "data/invoices/invoice_1006.csv",
+      "git_blob": "087bd8aa4c9f37e67995e4798ca90892b8a2cc18",
+      "bytes": 249,
+      "sha256": "7f8177bebb8054253fd11f873b63272d36da4068a7c7043dce06143e3f5c35a2"
+    },
+    {
+      "issuer_path": "data/invoices/invoice_1007.csv",
+      "saved_path": "data/invoices/invoice_1007.csv",
+      "git_blob": "75646638d38a770d800a831f1d40617bf65c7183",
+      "bytes": 358,
+      "sha256": "332b4c6464b59d5a286549ae8c0cc69f0eaec8f15665324a32c2a91839e8f2fe"
+    },
+    {
+      "issuer_path": "data/invoices/invoice_1008.txt",
+      "saved_path": "data/invoices/invoice_1008.txt",
+      "git_blob": "c7e2d0ebc0193ca9772236947443238597458f9f",
+      "bytes": 453,
+      "sha256": "a72eaf616b0f9fdba3266371bc21b77664ee5627511dd98c976329cb9c906a12"
+    },
+    {
+      "issuer_path": "data/invoices/invoice_1009.json",
+      "saved_path": "data/invoices/invoice_1009.json",
+      "git_blob": "efbc4479a96af8f500bd27da4392291a3da1bde6",
+      "bytes": 409,
+      "sha256": "305a453ed46b0b54f681b58b4ac218cd93057dd4ee14e2110be61c1ce1a072a2"
+    },
+    {
+      "issuer_path": "data/invoices/invoice_1010.txt",
+      "saved_path": "data/invoices/invoice_1010.txt",
+      "git_blob": "e25fa3146ca16eac71e9ded8e6098fe32ce7a629",
+      "bytes": 816,
+      "sha256": "99d9958bf530d30d0766c26a9b1f2ea4810b0da9399ab8da24ec47e764872871"
+    },
+    {
+      "issuer_path": "data/invoices/invoice_1011.pdf",
+      "saved_path": "data/invoices/invoice_1011.pdf",
+      "git_blob": "8b35f2ebb1b0bd7407074b701f414e7a5f3d5e59",
+      "bytes": 1479,
+      "sha256": "bf3d624f6dceec42f52ac7129c14fcb975f976dc3ccaba1f07abd4f18c511da6"
+    },
+    {
+      "issuer_path": "data/invoices/invoice_1011.txt",
+      "saved_path": "data/invoices/invoice_1011.txt",
+      "git_blob": "9ae3ba52bd0e54455f6321979456306a6cdc2e9a",
+      "bytes": 546,
+      "sha256": "fce3d019284fe8d5a1453caaf7903d0a7a1fecd00476ed256767575f03382de7"
+    },
+    {
+      "issuer_path": "data/invoices/invoice_1012.pdf",
+      "saved_path": "data/invoices/invoice_1012.pdf",
+      "git_blob": "e5d8af4b62ab7a9a7e0af7bbb63385166028bca5",
+      "bytes": 1435,
+      "sha256": "c20e713fe9e64c90b75b8ac4f38b12c719768c38e86428481e8bec6183035d43"
+    },
+    {
+      "issuer_path": "data/invoices/invoice_1012.txt",
+      "saved_path": "data/invoices/invoice_1012.txt",
+      "git_blob": "c14f2c0a29165f1f6e4b0ac2c5a7b15908360642",
+      "bytes": 777,
+      "sha256": "e2a9e555b3bb5563fab5a408451586dc2d1c8e107780c9724ce9309ce96a15f7"
+    },
+    {
+      "issuer_path": "data/invoices/invoice_1013.json",
+      "saved_path": "data/invoices/invoice_1013.json",
+      "git_blob": "fba7c4a33d8ded5884f7bee7344ae7242de3efff",
+      "bytes": 1125,
+      "sha256": "70b9e1fe4acf7316d5a0e0f0a0922c50ca4492241dd07c704e74c9dc7881d63b"
+    },
+    {
+      "issuer_path": "data/invoices/invoice_1013.pdf",
+      "saved_path": "data/invoices/invoice_1013.pdf",
+      "git_blob": "676a1612179a7e345ab8100b6cced2cf4c8dcb7e",
+      "bytes": 1876,
+      "sha256": "b9c553d0bf2ed57f8000a34a87cf15c725d43edc08f82d2e3ea1a9aa0379e317"
+    },
+    {
+      "issuer_path": "data/invoices/invoice_1014.xml",
+      "saved_path": "data/invoices/invoice_1014.xml",
+      "git_blob": "4381da574fb39fc82dd5dd91fcee8459de3a27aa",
+      "bytes": 721,
+      "sha256": "dc80f570bac8007c1f360f0a927371ce1ac3813bc2b0b9758570fc738e48a18b"
+    },
+    {
+      "issuer_path": "data/invoices/invoice_1015.csv",
+      "saved_path": "data/invoices/invoice_1015.csv",
+      "git_blob": "6a8859bfb7923ec6f178d896bef41ef76f8bd0c3",
+      "bytes": 377,
+      "sha256": "6cbed47ed55eabedc5aab7d22c8a6e6f067baa5addb96969ab58fe118fcaf7e2"
+    },
+    {
+      "issuer_path": "data/invoices/invoice_1016.json",
+      "saved_path": "data/invoices/invoice_1016.json",
+      "git_blob": "d3dfce6749879087a14c71681d8fe96a6c30831b",
+      "bytes": 584,
+      "sha256": "fa57af73e932b9a6900b9c7473efc2a8c584f525d9b8feee33052c72b3d0917c"
+    }
+  ],
+  "omitted": "Issuer PDF generation script omitted from the local runtime"
+}

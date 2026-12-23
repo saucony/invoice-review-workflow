@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{if .Case}}{{.Case.Source}} · {{end}}Invoice review</title>
+  <link rel="stylesheet" href="/review.css">
+</head>
+<body>
+<script src="/review.js" defer></script>
+<div class="top"><div class="wrap">
+  <a href="/" class="brand"><svg viewBox="0 0 32 32" aria-hidden="true" width="30" height="30"><path fill="#9cf0ce" d="M0 25 13 3h6L6 25zm10 0L21 6l3 5-8 14zm10 0 6-10 6 10z"/></svg>Acme <span>Payables</span></a>
+  <div class="env"><i></i>Local sandbox <span>· &nbsp; Mock payments only</span></div>
+</div></div>
+<main class="wrap">
+{{if .Case}}
+  {{with .Case}}
+  <a class="back" href="/">← &nbsp; Review desk</a>
+  <header><div><p class="eyebrow">{{.Source}} &nbsp; / &nbsp; {{mode .Reviewer}}</p>
+    <h1>{{if .Invoice}}{{.Invoice.Number}}{{else}}Document review{{end}}</h1>
+    {{if .Invoice}}<p>{{.Invoice.Vendor}}</p>{{end}}</div>
+    <span class="state hero {{.Status}}">{{status .Status}}</span></header>
+  <div class="jumps"><a href="#trail">Decision trail ↓</a><a href="#evidence">Test the decision ↓</a><a href="#audit">Audit log ↓</a></div>
+  <div class="columns detail">
+   <div class="primary">
+    <section class="summary panel">
+    {{with .Invoice}}<div class="figures"><div><small>Invoice total</small><strong>{{money .Total .Currency}}</strong></div>
+      <div><small>Due date</small><strong>{{if .DueDate}}{{.DueDate}}{{else}}Missing{{end}}</strong></div></div>{{end}}
+    {{with .Change}}<div class="notice ok"><b>Amount verified on line {{.Line}}</b>{{if $.Source}} <a class="inspect" data-line="{{.Line}}" href="#source">See original ↓</a>{{end}}<p>The source reads <code>{{range splitO .Before}}{{if eq . "O"}}<mark>O</mark>{{else}}{{.}}{{end}}{{end}}</code>. We read the letter O as the digit 0.</p><p><strong>{{with $.Case.Corroboration}}{{.Name}} · {{.Quantity}} × {{money .Unit $.Case.Invoice.Currency}} = {{$.Case.Change.After}}.{{else}}Quantity × unit price confirms this amount.{{end}}</strong></p>No price change. Original retained.</div>{{end}}
+    {{if .Delayed}}<div class="notice issue"><b>Provider delay · HTTP 429</b><p>The provider exhausted the retry limit. Review other exceptions separately. Wait for capacity, then run a fresh review.</p></div>{{end}}
+    {{if .Findings}}<div class="notice issue"><b>Payment withheld</b><ul>{{range .Findings}}<li>{{.Detail}}</li>{{end}}</ul></div>{{end}}
+    {{if .Receipt}}<div class="notice ok"><b>{{.PaymentDetail}}</b><p><code>{{.Receipt}}</code></p></div>
+    {{else}}<small>No mock receipt issued in this run</small>{{end}}
+    <p class="action">{{action .}}</p>
+    <div class="follow">
+      {{if and $.Pinned $.Source}}<a href="/?fixture={{.Source}}#start">Review this file again</a>{{end}}
+      {{if and $.Pinned $.Source (eq .Source "invoice_1012.txt")}}<a href="/?fixture=invoice_1012.pdf#start">Try the PDF →</a>{{end}}
+      {{if .Invoice}}<a class="history-link" href="/?q={{.Invoice.Number}}#history">Related runs</a>{{end}}
+    </div>
+    </section>
+    <section class="panel evidence" id="evidence" data-run="{{.RunID}}"><h2>Test the decision</h2>
+       <div class="comparison"></div><div class="hypothesis"></div>
+       <a class="link" download="evidence-{{.RunID}}.json" href="/api/runs/{{.RunID}}/evidence">Save evidence for replay ↓</a>
+    </section>
+    <section class="panel"><h2>Case record</h2>
+       <small>Run {{shortHash .RunID}} · {{or .Runtime "Saved run"}} · <time datetime="{{.Recorded}}">{{.Recorded}}</time></small>
+       {{if .Previous}}<a class="link" href="/runs/{{.Previous}}">Compare prior attempt →</a>{{end}}
+       {{if ne .Latest .RunID}}<p>Historical attempt. <a class="link" href="/runs/{{.Latest}}">Open latest decision →</a></p>{{end}}
+       {{if .Action}}<p><b>{{.Owner}} · {{.Action}}</b><br>{{.Note}}</p>{{end}}
+       {{if and (ne .Reviewer "grok_agents") (eq .Latest .RunID) (or (eq .Status "approved") (eq .Status "needs_review") (eq .Status "rejected")) (ne .Action "returned") (ne .Action "signed")}}
+       <form method="post" action="/cases" class="assignment">
+         <input type="hidden" name="run_id" value="{{.RunID}}"><input type="hidden" name="sequence" value="{{.Sequence}}">
+         <label>Owner<select name="owner">{{range $.Owners}}<option {{if eq $.Case.Owner .}}selected{{end}}>{{.}}</option>{{end}}</select></label>
+         <label>Reason or next step<textarea name="note" required minlength="5" maxlength="300" placeholder="Describe the evidence to check"></textarea></label>
+         {{if $.Secured}}<label>Reviewer passphrase<input type="password" name="password" autocomplete="off" required></label>{{else}}<small>Simulated assignment · No external messages</small>{{end}}
+         <div><button name="action" value="assigned">Assign</button> <button name="action" value="returned">Return unpaid</button>
+          {{if and $.Secured (eq .Status "approved")}}<button name="action" value="signed">Sign review</button>{{end}}</div>
+         <small>Returning closes this attempt without payment. A fresh review checks all evidence again. No action here can override a hold.</small>
+       </form>{{end}}
+    </section>
+    {{with .Purchase}}<section class="panel" id="purchase"><h2>Purchase and delivery</h2><p>{{plain .Status}}</p><dl>
+      <div><dt>Supplier</dt><dd>{{or .Supplier "Not supplied"}}</dd></div><div><dt>Payee</dt><dd>{{or .Payee "Not supplied"}}</dd></div>
+      <div><dt>Order</dt><dd>{{or .PO "Not supplied"}}</dd></div><div><dt>Delivery</dt><dd>{{or .Receiving "Not supplied"}}</dd></div>
+    </dl><small>Stock is checked on every invoice. Order terms and delivered units are compared when present.</small></section>{{end}}
+    {{if .Alternatives}}
+      <section class="panel"><h2>Competing versions</h2>
+        <h3>{{.Source}}</h3>{{template "version" .Invoice}}
+        {{range .Alternatives}}<h3>{{.Source}}</h3>
+          {{if .Delta}}<p class="change">Difference from selected copy &nbsp; <b>{{money .Delta .Value.Currency}}</b></p>{{end}}
+          {{template "version" .Value}}
+        {{end}}
+      </section>
+    {{else if .Invoice}}<section class="panel"><h2>Invoice lines</h2>{{template "lines" .Invoice}}
+      <div class="adjustments">Tax &nbsp; {{money .Invoice.Tax .Invoice.Currency}} &nbsp; · &nbsp; Shipping &nbsp; {{money .Invoice.Shipping .Invoice.Currency}}</div>
+    </section>{{end}}
+    {{with .Stock}}<section class="panel"><h2>Inventory evidence</h2><table><thead><tr><th>Item</th><th>Requested</th><th>Available</th></tr></thead><tbody>
+      {{range .}}<tr><th>{{.SKU}}</th><td>{{.Requested}}</td><td>{{if .Available}}{{.Available}}{{else}}Unknown{{end}}</td></tr>{{end}}
+    </tbody></table></section>{{end}}
+    {{with $.Source}}<details class="panel" id="source"><summary>Original source text</summary>
+      <ol class="source">{{range .}}<li>{{.}}</li>{{end}}</ol>
+    </details>{{end}}
+    <details class="panel" id="audit"><summary>Audit log · {{len .Trace}} events</summary>
+      <p>Source SHA-256</p><code>{{.Digest}}</code>
+      <p>Version</p><code>{{.Version}}</code>
+      {{range .Trace}}<details class="raw"><summary>{{if event .Event}}{{event .Event}}{{else}}{{.Event}}{{end}}</summary>
+        <small>{{.At}}</small><pre>{{jsonDetail .Detail}}</pre></details>{{end}}
+      <a class="link" href="/api/runs/{{.RunID}}">Open JSON record ↗</a>
+    </details>
+   </div>
+   <aside class="panel" id="trail" tabindex="-1">
+      <div class="row"><h2>Decision trail</h2><code>{{shortHash .RunID}}</code></div>
+      <ol class="steps">{{range .Steps}}
+       <li><small>{{.Label}}</small><b>{{.Title}}</b><p>{{.Text}}</p>
+        {{if .CallID}}<details><summary>{{.Tool}}</summary><p>Request</p><code>{{.CallID}}</code>{{if .ResultID}}<p>Result</p><code>{{.ResultID}}</code>{{end}}</details>{{end}}
+        {{if .Model}}<div class="meta">{{.Model}}{{if .Elapsed}} · {{.Elapsed}} ms{{end}}{{if .Input}} · {{.Input}} in / {{.Output}} out{{end}}</div>{{end}}</li>
+      {{else}}<li>See the audit log for extraction details.</li>{{end}}</ol>
+   </aside>
+  </div>
+  {{end}}
+{{else}}
+  <header class="home"><div><p class="eyebrow">Accounts payable &nbsp; / &nbsp; Operations</p>
+    <h1>Invoice review</h1>{{if or .Total .Query .Status (gt .Page 1) (ne .View "all")}}<a class="skip-queue" href="#history">Jump to run history ↓</a>{{end}}</div>
+    {{if .GrokAvailable}}<div class="workflow-note"><b>Three Grok agents</b><small>Local evidence · Web search disabled</small></div>{{else}}<form method="post" action="/runs"><label class="check"><input name="review_only" type="checkbox"> Skip batch payments</label><button class="ghost">Run 20 samples <span>↗</span></button><small>Test mode · Rules only</small></form>{{end}}
+  </header>
+  <section class="intake" aria-label="Automatic intake"><div><b>Automatic intake</b><span>Add a synthetic file to <code>{{if eq .Inbox "."}}data/invoices/{{else}}{{.Inbox}}/{{end}}</code> or insert a row in <code>incoming_invoices</code>. {{if .GrokAvailable}}New arrivals trigger metered review automatically.{{else}}New arrivals use scripted replies.{{end}}</span></div><output id="intake" aria-live="polite">Checking arrivals…</output></section>
+  <div class="columns">
+   <aside class="panel control" id="start">
+     <p class="eyebrow">Single invoice</p><h2>Start a review</h2>
+     <p id="hint" aria-live="polite">Choose a sample to trace the decision. Payments are simulated.</p>
+     <div class="choices">
+       <button type="button" data-file="invoice_1012.txt"><span>OCR repair</span><small>1012</small></button>
+       <button type="button" data-file="invoice_1001.txt"><span>Clean order</span><small>1001</small></button>
+       <button type="button" data-file="invoice_1002.txt"><span>Stock gap</span><small>1002</small></button>
+       <button type="button" data-file="invoice_1004.json"><span>Revision</span><small>1004</small></button>
+     </div>
+     <form action="{{if .GrokAvailable}}/runs/grok{{else}}/runs/simulate{{end}}" method="post" id="run">
+       <label for="file">Synthetic source</label><select id="file" name="fixture">
+        {{range .Fixtures}}<option {{if eq . $.Selected}}selected{{end}}>{{.}}</option>{{end}}</select>
+       <label class="check"><input type="checkbox" name="review_only"> Skip mock payment</label>
+       {{if .GrokAvailable}}
+       <button formaction="/runs/grok" class="accent">Run live review <span>→</span></button>
+       <small>{{.GrokModel}}{{if .Jev}} + Jev{{end}} · Metered provider calls</small>
+       {{else}}
+       <button formaction="/runs/simulate" class="accent">Run test simulation <span>→</span></button>
+       <small>Test mode · Scripted model replies</small>
+       {{end}}
+       <p id="progress" role="status"></p>
+     </form>
+   </aside>
+   <div class="primary" id="ledger">
+    {{if .Jobs}}<section class="panel"><h2>Pending reviews</h2>{{range .Jobs}}<p>{{.Source}} · {{plain .Stage}} · {{.Updated}}</p>{{end}}<small>Refresh for progress. Interrupted reviews expire unpaid.</small></section>{{end}}
+    {{if or .Total .Query .Status (gt .Page 1) (ne .View "all")}}
+     <section class="stats panel">
+       <div><small>{{if eq .View "all"}}Attempts{{else if eq .View "inbox"}}Open exceptions{{else}}Current invoices{{end}}</small><strong>{{.Total}}</strong></div>
+       <div><small>Withheld</small><strong>{{.Counts.attention}}</strong></div>
+       <div><small>New receipts</small><strong>{{.Counts.receipts}}</strong></div>
+       <div><small>Reused</small><strong>{{.Counts.reused}}</strong></div>
+     </section>
+     <section class="panel queue" id="history" tabindex="-1">
+      <div class="row"><h2>Run history</h2><form class="searchbox" method="get" action="/#history"><input type="hidden" name="view" value="{{.View}}"><input type="hidden" name="status" value="{{.Status}}">
+      <input type="search" name="q" maxlength="128" value="{{.Query}}" placeholder="Vendor or ID" aria-label="Search by vendor, ID or reason" aria-keyshortcuts="/" id="search"><button>Search</button><a href="/?view={{.View}}&amp;status={{.Status}}#history" id="clear">Clear</a></form></div>
+      <details class="primer"><summary>First time here?</summary><p>Choose <b>OCR repair</b> and start a review. Open line 17 to check the correction, then try the PDF to test duplicate protection. You can also open a saved result below without running anything.</p></details>
+      <nav aria-label="Filter by status"><a href="/?view={{.View}}&amp;q={{.Query}}#history" {{if not .Status}}aria-current="page"{{end}}>All <span>{{.Total}}</span></a>
+      {{range .Filters}}<a href="/?status={{.}}&amp;view={{$.View}}&amp;q={{$.Query}}#history" {{if eq $.Status .}}aria-current="page"{{end}}>{{status .}} <span>{{index $.Totals .}}</span></a>{{end}}</nav>
+      {{range .Runs}}<a class="record" data-match="{{.Source}} {{.RunID}} {{with .Receipt}}{{.}}{{end}}" href="/runs/{{.RunID}}">
+       <span class="paper" aria-hidden="true"><svg width="20" height="22" viewBox="0 0 20 22" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 2h9l5 5v13H3zM12 2v5h5M6 11h8m-8 4h5"/></svg></span>
+       <div>{{if .Invoice}}<b>{{.Invoice.Vendor}}</b><small>{{.Invoice.Number}} · {{mode .Reviewer}} <span class="format">{{.Source}}</span></small>{{else}}<b>{{.Source}}</b>{{end}}
+       <small>{{or .Runtime "Saved run"}} · {{shortHash .RunID}} · <time datetime="{{.Recorded}}">{{.Recorded}}</time></small>
+       <small class="reasons">{{if .Owner}}{{.Owner}} · {{.Action}} · {{end}}{{plain .Reasons}}{{if .Previous}}{{if .Reasons}} · {{end}}{{if eq .Prior .Reasons}}Same findings{{else}}Previously {{plain (or .Prior "no exceptions")}}{{end}}{{end}}</small></div>
+       <strong>{{with .Invoice}}{{money .Total .Currency}}{{end}}</strong>
+       <span class="state {{.Status}}">{{status .Status}}</span><span class="arrow">›</span>
+      </a>{{else}}<p>No runs match these filters. <a class="reset" href="/#history">Show all attempts</a></p>{{end}}
+      <div class="pager">
+       <a href="/?view={{if eq .View "all"}}current{{else}}all{{end}}&amp;q={{.Query}}&amp;status={{.Status}}#history">{{if eq .View "all"}}Current invoices{{else}}All attempts{{end}}</a>
+       {{if eq .View "inbox"}}<a href="/?view=current&amp;q={{.Query}}#history">Current invoices</a>{{else}}<a href="/?view=inbox&amp;q={{.Query}}#history">Open exceptions</a>{{end}}
+       <span>{{if gt .Page 1}}<a href="/?view={{.View}}&amp;q={{.Query}}&amp;status={{.Status}}&amp;page={{.Prev}}#history">← Newer</a>{{end}} &nbsp; {{.Page}} / {{.Pages}} &nbsp;
+       {{if lt .Page .Pages}}<a href="/?view={{.View}}&amp;q={{.Query}}&amp;status={{.Status}}&amp;page={{.Next}}#history">Older →</a>{{end}}</span></div>
+      <small class="foot"><span id="hits" role="status">{{.Matches}} matching · Newest first</span><span class="keys"><kbd>J</kbd> <kbd>K</kbd> Move &nbsp; <kbd>↵</kbd> Open</span></small>
+     </section>
+    {{else}}
+     <section class="panel guide">
+       <p class="eyebrow">Sample walkthrough</p>
+       <h2>Follow the evidence.</h2>
+       <p class="prompt">Choose a file to inspect the source and trace its decision.</p>
+       <div class="sample" hidden></div>
+       <ol class="guide-list">
+         <li>Run the selected invoice through extraction and validation.</li>
+         <li>Open the decision trail to see which evidence the VP used.</li>
+         <li>Check the mock receipt or the reason payment stopped.</li>
+       </ol>
+     </section>
+    {{end}}
+   </div>
+  </div>
+{{end}}
+<footer><span>Acme &nbsp; / &nbsp; Go</span><span>Mock payments only</span></footer>
+</main>
+</body>
+</html>
+{{define "version"}}
+  <dl>
+    <div><dt>Total</dt><dd>{{money .Total .Currency}}</dd></div>
+    <div><dt>Tax</dt><dd>{{money .Tax .Currency}}</dd></div>
+    <div><dt>Shipping</dt><dd>{{money .Shipping .Currency}}</dd></div>
+    {{if .Revision}}<div><dt>Revision</dt><dd>{{.Revision}}</dd></div>{{end}}
+  </dl>
+  {{template "lines" .}}
+{{end}}
+{{define "lines"}}
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th scope="col">Item</th><th scope="col">Qty</th><th scope="col">Unit</th><th scope="col">Line amount</th></tr></thead>
+      <tbody>
+      {{range .Lines}}
+      <tr><th scope="row">{{.Name}}</th><td>{{.Quantity}}</td><td>{{money .Unit $.Currency}}</td><td>{{money (lineAmount .) $.Currency}}</td></tr>
+      {{end}}
+      </tbody>
+    </table>
+  </div>
+{{end}}

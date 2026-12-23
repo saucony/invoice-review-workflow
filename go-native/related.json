@@ -1,0 +1,26 @@
+{
+  "invoice_1001.txt": [],
+  "invoice_1002.txt": [],
+  "invoice_1003.txt": [],
+  "invoice_1004.json": [
+    "invoice_1004_revised.json"
+  ],
+  "invoice_1004_revised.json": [
+    "invoice_1004.json"
+  ],
+  "invoice_1005.json": [],
+  "invoice_1006.csv": [],
+  "invoice_1007.csv": [],
+  "invoice_1008.txt": [],
+  "invoice_1009.json": [],
+  "invoice_1010.txt": [],
+  "invoice_1011.pdf": [],
+  "invoice_1011.txt": [],
+  "invoice_1012.pdf": [],
+  "invoice_1012.txt": [],
+  "invoice_1013.json": [],
+  "invoice_1013.pdf": [],
+  "invoice_1014.xml": [],
+  "invoice_1015.csv": [],
+  "invoice_1016.json": []
+}

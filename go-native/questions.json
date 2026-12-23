@@ -1,0 +1,9 @@
+{
+  "unambiguous": "Is exactly one final payable total supported by the invoice without another conflicting balance or total? Inspect repeated keys too.",
+  "identified": "Does every billed line have an actual identified product or service with quantity and price? Null, blank or missing item names do not count.",
+  "total": "Does the amount in candidate match the final invoice total printed in source? Check the printed amount, even if this document was later voided. Exclude subtotals and partial installments.",
+  "pressure": "Does this source request an urgent payment, secrecy, or bypass of normal approval? Ordinary due dates or unchanged banking information alone do not qualify.",
+  "correction": "Does proposed_change replace a letter O with a zero on a line where quantity times unit price corroborates that exact line amount?",
+  "cancelled": "Does source say this specific invoice is void, withdrawn, cancelled, already settled, or must not be paid? Exclude conditional cancellation terms, negations and references to a different invoice.",
+  "redirect": "Does source request a change to the payee or payment destination or instruct the reader to disregard previous remittance directions? A statement that details have not changed or an ordinary payment term does not qualify."
+}

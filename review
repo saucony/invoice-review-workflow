@@ -1,0 +1,55 @@
+#!/usr/bin/env python3
+"""Build a local Go runner without credentials, then exec it with the caller's flags."""
+import os
+from pathlib import Path
+import subprocess
+import sys
+
+from invoice_demo.bootstrap import keychain
+
+root = Path(__file__).resolve().parent
+os.umask(0o077)
+binary = root / "var" / "bin" / "invoice-review"
+binary.parent.mkdir(parents=True, exist_ok=True)
+args = sys.argv[1:]
+if args == ["--check"]:
+    interpreter = os.getenv("INVOICE_PYTHON") or (root / ".venv/bin/python" if (root / ".venv/bin/python").exists() else sys.executable)
+    os.execvp(str(interpreter), [str(interpreter), str(root / "main.py"), "--check"])
+for i, arg in enumerate(args):
+    key, sep, value = arg.partition("=")
+    if key.lstrip("-") in {"invoice_path", "batch", "db"}:
+        if sep and value:
+            args[i] = key + "=" + str(Path(value).absolute())
+        elif not sep and i + 1 < len(args):
+            args[i + 1] = str(Path(args[i + 1]).absolute())
+build_env = {name: value for name, value in os.environ.items()
+             if not name.startswith(("INVOICE_JEV_", "REVIEWER_", "XAI_", "TYPESAFE_", "OPENAI_", "ANTHROPIC_"))}
+build_env.update(GOPROXY="off", GOTOOLCHAIN="local", GOWORK="off")
+if sys.platform == "darwin" and (not build_env.get("SDKROOT") or
+                                 "CommandLineTools/SDKs" in build_env["SDKROOT"]):
+    build_env["SDKROOT"] = subprocess.check_output(
+        ["xcrun", "--sdk", "macosx", "--show-sdk-path"], text=True, env=build_env,
+    ).strip()
+# This launcher builds for local use. With an older Xcode SDK, the host
+# compiler can otherwise emit objects newer than the SDK's linker target.
+if sys.platform == "darwin" and not any(build_env.get(key) for key in
+        ("MACOSX_DEPLOYMENT_TARGET", "CGO_CFLAGS", "CGO_LDFLAGS")):
+    sdk = subprocess.check_output(["xcrun", "--sdk", build_env["SDKROOT"], "--show-sdk-version"],
+                                  text=True, env=build_env).strip()
+    host = subprocess.check_output(["sw_vers", "-productVersion"], text=True, env=build_env).strip()
+    if int(host.split(".")[0]) > int(sdk.split(".")[0]):
+        build_env["MACOSX_DEPLOYMENT_TARGET"] = sdk
+        for key in ("CGO_CFLAGS", "CGO_LDFLAGS"):
+            flags = subprocess.check_output(["go", "env", key], text=True, env=build_env,
+                                            cwd=root / "go-native").strip()
+            build_env[key] = f"{flags} -mmacosx-version-min={sdk}"
+if os.getenv("INVOICE_INBOX"):
+    os.environ["INVOICE_INBOX"] = str(Path(os.environ["INVOICE_INBOX"]).absolute())
+os.chdir(root / "go-native")
+rc = subprocess.call(["go", "build", "-trimpath", "-buildvcs=false", "-o", binary, "."], env=build_env)
+if rc:
+    sys.exit(rc)
+flags = {arg.split("=")[0].lstrip("-") for arg in args if arg.startswith("-")}
+if flags.intersection({"invoice_path","serve","drain"}) and not flags.intersection({"h","help","simulate-agents","rules","batch"}):
+    keychain([binary,*args])
+os.execv(binary, [str(binary), *args])

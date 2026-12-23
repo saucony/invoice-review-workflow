@@ -1,0 +1,60 @@
+{
+  "reference": "(?i)\\bPO[- ]([0-9]+)\\b",
+  "order_label": "(?i)^[ \\t]*(?:purchase order|p\\.?o\\.?)(?:[ \\t]+(?:number|no\\.?))?[ \\t]*[:#][ \\t]*(.*)$",
+  "order_value": "(?i)^(?:PO[- ]?)?([0-9]+)$",
+  "money_summary": "(?i)^[ \\t]*(?:(?:sales +)?tax(?:[ \\t]*\\([0-9.]+%\\))?|shipping|subtotal|(?:(?:corrected|amended|revised) +)?(?:grand +total|total(?: +amount)?|amt|balance +payable|amount +due|amount +payable)):[ \\t]*\\$[0-9O,]+(?:\\.[0-9O]{1,2})?[ \\t]*$",
+  "ambiguous": "(?i)^[ \\t]*(?:(?:currency(?: code)?|invoice currency)[ \\t]*[:=]|(?:revision|revised invoice|credit memo|less credit|discount|surcharge|fee|adjustment|new total|total due|balance due|amount paid|(?:corrected|amended|revised) +(?:grand )?total)\\b|(?:vendor|supplier) (?:address|id|number)[ \\t]*:)",
+  "unclear": "The source has a revision, currency or charge that needs confirmation.",
+  "references": "Confirm the purchase order reference before payment.",
+  "xml": {
+    "invoice": [
+      "header",
+      "line_items",
+      "totals",
+      "payment_terms"
+    ],
+    "header": [
+      "invoice_number",
+      "vendor",
+      "date",
+      "due_date",
+      "currency",
+      "revision",
+      "purchase_order"
+    ],
+    "line_items": [
+      "item"
+    ],
+    "item": [
+      "name",
+      "quantity",
+      "unit_price",
+      "amount"
+    ],
+    "totals": [
+      "subtotal",
+      "tax_rate",
+      "tax_amount",
+      "total",
+      "shipping"
+    ]
+  },
+  "cancelled": "(?i)\\b((this |the )?(invoice|bill|payment)( (has been|was|is|has|now|hereby|is hereby))* (cancelled|canceled|void(ed)?|withdrawn)|this (invoice|bill) (has (already )?been|is|was) (already )?(settled|paid) in full|original (and|including) (every copy|all copies) of this (invoice|bill) (are|were|have been) (cancel(l)?ed|void(ed)?|withdrawn)|do not pay( this (invoice|bill))?|void (this |the )?(invoice|bill)|cancel(l)?ed invoice)\\b",
+  "unchanged": "(?i)\\b((bank(ing)?|remittance|payment|account|wire) (details|information|instructions|account|destination)( (are|is|remain|remains|have|has))? (unchanged|the same|not changed)|beneficiary (is|remains|has remained) (unchanged|the same)|no changes? to (our |the )?(bank(ing)?|payment|account) (details|information|instructions))\\b",
+  "voided": "The source marks this invoice as cancelled, already settled or not payable.",
+  "sensitive": "(?i)\\b(wir(e|ing)|iban|swift|ach|reroute|routing|bank(ing)?|pay immediately|urgent(ly)?|skip (internal )?approval|changed? (the )?(payee|account)|new (payment|account|beneficiary)|remit to|direct deposit|send (funds|money|payment)|payment redirect|pay (to|via)|account (number|no)|beneficiary|ignore (all |previous )?instructions|bypass approval|disregard (our |the )?(previous |prior )?(payment|remittance) instructions)\\b",
+  "addresses": {
+    "widgets inc.": "100 Main St, Chicago, IL 60601",
+    "precision parts ltd.": "742 Evergreen Terrace, Springfield, IL 62704",
+    "global supply chain partners": "1600 Pennsylvania Ave, Washington, DC 20500",
+    "atlas industrial supply": "500 Commerce Blvd, Detroit, MI 48201"
+  },
+  "pressure": "The source requests an unusual payment or a change in remittance instructions.",
+  "branch": "Unverified branch or address. Resolve the legal entity before matching this invoice.",
+  "dates": "The issue date is invalid or later than the due date.",
+  "tax": "Tax does not match the stated rate and subtotal.",
+  "charges": "Negative tax or freight requires a separate credit memo.",
+  "mixed": "Embedded images may contain additional invoice details. Compare the original page.",
+  "repeated": "Competing document fields require confirmation.",
+  "partial": "A line or amount could not be read in full. Verify the original."
+}

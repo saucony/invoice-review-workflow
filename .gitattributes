@@ -1,0 +1,6 @@
+# Verification and intake compare the issuer's exact bytes on every platform.
+/data/invoices/* -text
+/issuer/* -text
+/go-native/*.json -text
+/review text eol=lf
+*.pdf binary

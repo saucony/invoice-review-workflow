@@ -1,0 +1,13 @@
+{
+  "unknown_supplier":"Resolve this supplier against the approved directory before payment.",
+  "supplier_disabled":"The supplier is suspended. Verify its payee independently.",
+  "order_disputed":"Procurement has not released a current revision. Reconcile the order.",
+  "missing_order":"No approved order matches this supplier and invoice number.",
+  "order_reference":"The source cites a different purchase order. Ask procurement to verify the reference.",
+  "order_terms":"Currency, due date, tax or freight differs from the approved order.",
+  "order_lines":"Product, quantity or unit price differs from the order. Check rush authorization.",
+  "missing_delivery":"Receiving has not confirmed delivery for this order.",
+  "delivery_mismatch":"Quantities differ from the goods receipt. Ask receiving to verify.",
+  "delivery_allocated":"A different invoice already used this goods receipt.",
+  "delivery_changed":"The order now references a different goods receipt."
+}

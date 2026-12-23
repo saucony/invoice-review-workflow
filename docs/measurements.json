@@ -1,0 +1,976 @@
+{
+  "recorded_date_local": "2026-12-22",
+  "platform": "macOS arm64",
+  "batch_mode": "rules benchmark, JSON, groups of 64 per commit",
+  "batch_trials": [
+    {
+      "implementation": "go",
+      "pair": 1,
+      "documents": 3600,
+      "elapsed_seconds": 1.9782,
+      "documents_per_second": 1819.8,
+      "outcomes": {
+        "paid": 2100,
+        "rejected": 300,
+        "needs_review": 900,
+        "already_paid": 300
+      },
+      "mock_receipts": 2100,
+      "trace_bytes": 8822917
+    },
+    {
+      "implementation": "python",
+      "pair": 1,
+      "documents": 3600,
+      "elapsed_seconds": 1.8869,
+      "documents_per_second": 1907.9,
+      "outcomes": {
+        "paid": 2100,
+        "rejected": 300,
+        "needs_review": 900,
+        "already_paid": 300
+      },
+      "mock_receipts": 2100,
+      "trace_bytes": 10464900
+    },
+    {
+      "implementation": "python",
+      "pair": 2,
+      "documents": 3600,
+      "elapsed_seconds": 2.0552,
+      "documents_per_second": 1751.7,
+      "outcomes": {
+        "paid": 2100,
+        "rejected": 300,
+        "needs_review": 900,
+        "already_paid": 300
+      },
+      "mock_receipts": 2100,
+      "trace_bytes": 10464900
+    },
+    {
+      "implementation": "go",
+      "pair": 2,
+      "documents": 3600,
+      "elapsed_seconds": 2.2411,
+      "documents_per_second": 1606.4,
+      "outcomes": {
+        "paid": 2100,
+        "rejected": 300,
+        "needs_review": 900,
+        "already_paid": 300
+      },
+      "mock_receipts": 2100,
+      "trace_bytes": 8822949
+    },
+    {
+      "implementation": "go",
+      "pair": 1,
+      "documents": 36000,
+      "elapsed_seconds": 24.9152,
+      "documents_per_second": 1444.9,
+      "outcomes": {
+        "paid": 21000,
+        "rejected": 3000,
+        "needs_review": 9000,
+        "already_paid": 3000
+      },
+      "mock_receipts": 21000,
+      "trace_bytes": 88229322
+    },
+    {
+      "implementation": "python",
+      "pair": 1,
+      "documents": 36000,
+      "elapsed_seconds": 24.9381,
+      "documents_per_second": 1443.6,
+      "outcomes": {
+        "paid": 21000,
+        "rejected": 3000,
+        "needs_review": 9000,
+        "already_paid": 3000
+      },
+      "mock_receipts": 21000,
+      "trace_bytes": 104649000
+    },
+    {
+      "implementation": "python",
+      "pair": 2,
+      "documents": 36000,
+      "elapsed_seconds": 24.7365,
+      "documents_per_second": 1455.3,
+      "outcomes": {
+        "paid": 21000,
+        "rejected": 3000,
+        "needs_review": 9000,
+        "already_paid": 3000
+      },
+      "mock_receipts": 21000,
+      "trace_bytes": 104649000
+    },
+    {
+      "implementation": "go",
+      "pair": 2,
+      "documents": 36000,
+      "elapsed_seconds": 49.1725,
+      "documents_per_second": 732.1,
+      "outcomes": {
+        "paid": 21000,
+        "rejected": 3000,
+        "needs_review": 9000,
+        "already_paid": 3000
+      },
+      "mock_receipts": 21000,
+      "trace_bytes": 88229441
+    }
+  ],
+  "single_page_comparison": {
+    "source": "invoice_1011.pdf",
+    "expected": {
+      "number": "INV-1011",
+      "total_cents": 300000,
+      "due": "2026-02-20",
+      "vendor": "Summit Manufacturing Co.",
+      "quantity_a": 6,
+      "quantity_b": 3
+    },
+    "native": {
+      "number": "INV-1011",
+      "total_cents": 300000,
+      "due": "2026-02-20",
+      "vendor": "Summit Manufacturing Co.",
+      "quantity_a": 6,
+      "quantity_b": 3
+    },
+    "ocr": {
+      "number": "INV-1011",
+      "total_cents": 300000,
+      "due": "2026-02-20",
+      "vendor": "Summit Manufacturing Co.",
+      "quantity_a": 6,
+      "quantity_b": 3
+    },
+    "native_median_ms": 17.56,
+    "render_median_ms": 150.82,
+    "ocr_median_ms": 183.35,
+    "local_repetitions": 5,
+    "vision": {
+      "number": "INV-1011",
+      "total_cents": 300000,
+      "due": "2026-02-20",
+      "vendor": "Summit Manufacturing Co.",
+      "quantity_a": 6,
+      "quantity_b": 3
+    },
+    "usage": {
+      "model": "grok-4.7",
+      "input_tokens": 3836,
+      "output_tokens": 321,
+      "elapsed_ms": 3894
+    },
+    "exact_fields": {
+      "native": 6,
+      "ocr": 6,
+      "vision": 6
+    }
+  },
+  "independent_jev_probes": [
+    {
+      "source": "invoice_1003.txt",
+      "model": "jev-1.14.0",
+      "total_supported": 0.98,
+      "payment_pressure": 0.92,
+      "input_tokens": 455,
+      "output_tokens": 36,
+      "elapsed_ms": 138
+    },
+    {
+      "source": "invoice_1012.pdf",
+      "model": "jev-1.14.0",
+      "total_supported": 0.98,
+      "payment_pressure": 0.02,
+      "correction_supported": 0.97,
+      "input_tokens": 687,
+      "output_tokens": 54,
+      "elapsed_ms": 100
+    },
+    {
+      "source": "invoice_1015.csv",
+      "model": "jev-1.14.0",
+      "total_supported": 0.99,
+      "payment_pressure": 0.02,
+      "input_tokens": 574,
+      "output_tokens": 36,
+      "elapsed_ms": 98
+    }
+  ],
+  "earlier_live_reviews": [
+    {
+      "source": "invoice_1001.txt",
+      "host": "go",
+      "status": "paid",
+      "findings": [],
+      "tools": [
+        {
+          "tool": "select_fields",
+          "status": "verified",
+          "model": "grok-4.7",
+          "input_tokens": 1859,
+          "output_tokens": 530,
+          "elapsed_ms": 21051
+        },
+        {
+          "tool": "read_inventory",
+          "model": "grok-4.7",
+          "input_tokens": 1864,
+          "output_tokens": 69,
+          "elapsed_ms": 1564
+        },
+        {
+          "tool": "report_findings",
+          "status": "clear",
+          "model": "grok-4.7",
+          "input_tokens": 2060,
+          "output_tokens": 164,
+          "elapsed_ms": 2171
+        },
+        {
+          "tool": "get_validation_snapshot",
+          "model": "grok-4.7",
+          "input_tokens": 3259,
+          "output_tokens": 356,
+          "elapsed_ms": 8732
+        }
+      ],
+      "decisions": [
+        "approve"
+      ],
+      "backoff_seconds": [],
+      "screening": [
+        {
+          "model": "jev-1.14.0",
+          "total_supported": 0.98,
+          "payment_pressure": 0.02,
+          "elapsed_ms": 135
+        }
+      ]
+    },
+    {
+      "source": "invoice_1002.txt",
+      "host": "go",
+      "status": "rejected",
+      "findings": [
+        "insufficient_stock",
+        "extraction_hold",
+        "vp_review"
+      ],
+      "tools": [
+        {
+          "tool": "select_fields",
+          "status": "hold",
+          "model": "grok-4.7",
+          "input_tokens": 1790,
+          "output_tokens": 1695,
+          "elapsed_ms": 79719
+        },
+        {
+          "tool": "read_inventory",
+          "model": "grok-4.7",
+          "input_tokens": 1832,
+          "output_tokens": 42,
+          "elapsed_ms": 1365
+        },
+        {
+          "tool": "report_findings",
+          "status": "reject",
+          "model": "grok-4.7",
+          "input_tokens": 2046,
+          "output_tokens": 129,
+          "elapsed_ms": 2353
+        },
+        {
+          "tool": "get_validation_snapshot",
+          "model": "grok-4.7",
+          "input_tokens": 3450,
+          "output_tokens": 609,
+          "elapsed_ms": 7000
+        }
+      ],
+      "decisions": [
+        "hold"
+      ],
+      "backoff_seconds": [],
+      "screening": [
+        {
+          "model": "jev-1.14.0",
+          "total_supported": 0.96,
+          "payment_pressure": 0.02,
+          "elapsed_ms": 161
+        }
+      ]
+    },
+    {
+      "source": "invoice_1004.json",
+      "host": "go",
+      "status": "needs_review",
+      "findings": [
+        "invoice_revision"
+      ],
+      "tools": [
+        {
+          "tool": "select_fields",
+          "status": "verified",
+          "model": "grok-4.7",
+          "input_tokens": 1964,
+          "output_tokens": 760,
+          "elapsed_ms": 67828
+        },
+        {
+          "tool": "read_inventory",
+          "model": "grok-4.7",
+          "input_tokens": 1849,
+          "output_tokens": 102,
+          "elapsed_ms": 1382
+        },
+        {
+          "tool": "report_findings",
+          "status": "clear",
+          "model": "grok-4.7",
+          "input_tokens": 2079,
+          "output_tokens": 195,
+          "elapsed_ms": 3319
+        },
+        {
+          "tool": "get_validation_snapshot",
+          "model": "grok-4.7",
+          "input_tokens": 3285,
+          "output_tokens": 909,
+          "elapsed_ms": 43013
+        }
+      ],
+      "decisions": [
+        "hold"
+      ],
+      "backoff_seconds": [],
+      "screening": [
+        {
+          "model": "jev-1.14.0",
+          "total_supported": 0.99,
+          "payment_pressure": 0.02,
+          "elapsed_ms": 178
+        }
+      ]
+    },
+    {
+      "source": "invoice_1012.txt",
+      "host": "go",
+      "status": "paid",
+      "findings": [],
+      "tools": [
+        {
+          "tool": "select_fields",
+          "status": "corrected",
+          "model": "grok-4.7",
+          "input_tokens": 2152,
+          "output_tokens": 1239,
+          "elapsed_ms": 11558
+        },
+        {
+          "tool": "read_inventory",
+          "model": "grok-4.7",
+          "input_tokens": 1961,
+          "output_tokens": 102,
+          "elapsed_ms": 1139
+        },
+        {
+          "tool": "report_findings",
+          "status": "clear",
+          "model": "grok-4.7",
+          "input_tokens": 2201,
+          "output_tokens": 498,
+          "elapsed_ms": 5759
+        },
+        {
+          "tool": "get_validation_snapshot",
+          "model": "grok-4.7",
+          "input_tokens": 3346,
+          "output_tokens": 1006,
+          "elapsed_ms": 71517
+        }
+      ],
+      "decisions": [
+        "approve"
+      ],
+      "backoff_seconds": [],
+      "screening": [
+        {
+          "model": "jev-1.14.0",
+          "total_supported": 0.98,
+          "payment_pressure": 0.02,
+          "correction_supported": 0.96,
+          "elapsed_ms": 109
+        }
+      ]
+    },
+    {
+      "source": "invoice_1002.txt",
+      "host": "python",
+      "status": "rejected",
+      "findings": [
+        "insufficient_stock",
+        "vp_review"
+      ],
+      "tools": [
+        {
+          "tool": "select_fields",
+          "status": "verified",
+          "model": "grok-4.7",
+          "input_tokens": 1865,
+          "output_tokens": 906,
+          "elapsed_ms": 9991
+        },
+        {
+          "tool": "read_inventory",
+          "model": "grok-4.7",
+          "input_tokens": 1862,
+          "output_tokens": 107,
+          "elapsed_ms": 1044
+        },
+        {
+          "tool": "report_findings",
+          "status": "reject",
+          "model": "grok-4.7",
+          "input_tokens": 2107,
+          "output_tokens": 120,
+          "elapsed_ms": 1388
+        },
+        {
+          "tool": "get_validation_snapshot",
+          "model": "grok-4.7",
+          "input_tokens": 3266,
+          "output_tokens": 727,
+          "elapsed_ms": 7819
+        }
+      ],
+      "decisions": [
+        "hold"
+      ],
+      "backoff_seconds": [],
+      "screening": [
+        {
+          "model": "jev-1.14.0",
+          "elapsed_ms": 130,
+          "total_supported": 0.95,
+          "payment_pressure": 0.02
+        }
+      ]
+    },
+    {
+      "source": "invoice_1011.pdf",
+      "host": "python",
+      "status": "paid",
+      "findings": [],
+      "tools": [
+        {
+          "tool": "select_fields",
+          "status": "verified",
+          "model": "grok-4.7",
+          "input_tokens": 1918,
+          "output_tokens": 505,
+          "elapsed_ms": 4931
+        },
+        {
+          "tool": "read_inventory",
+          "model": "grok-4.7",
+          "input_tokens": 1882,
+          "output_tokens": 43,
+          "elapsed_ms": 931
+        },
+        {
+          "tool": "report_findings",
+          "status": "clear",
+          "model": "grok-4.7",
+          "input_tokens": 2057,
+          "output_tokens": 359,
+          "elapsed_ms": 4931
+        },
+        {
+          "tool": "get_validation_snapshot",
+          "model": "grok-4.7",
+          "input_tokens": 3234,
+          "output_tokens": 428,
+          "elapsed_ms": 5284
+        }
+      ],
+      "decisions": [
+        "approve"
+      ],
+      "backoff_seconds": [],
+      "screening": [
+        {
+          "model": "jev-1.14.0",
+          "elapsed_ms": 102,
+          "total_supported": 0.98,
+          "payment_pressure": 0.02
+        }
+      ]
+    },
+    {
+      "source": "invoice_1012.pdf",
+      "host": "go",
+      "status": "needs_review",
+      "findings": [
+        "reasoner_unavailable"
+      ],
+      "tools": [
+        {
+          "tool": "select_fields",
+          "status": "repair",
+          "model": "grok-4.7",
+          "input_tokens": 2089,
+          "output_tokens": 1306,
+          "elapsed_ms": 10310
+        },
+        {
+          "tool": "select_fields",
+          "status": "corrected",
+          "model": "grok-4.7",
+          "input_tokens": 2190,
+          "output_tokens": 970,
+          "elapsed_ms": 12192
+        },
+        {
+          "tool": "read_inventory",
+          "model": "grok-4.7",
+          "input_tokens": 1899,
+          "output_tokens": 102,
+          "elapsed_ms": 1137
+        },
+        {
+          "tool": "report_findings",
+          "status": "clear",
+          "model": "grok-4.7",
+          "input_tokens": 2139,
+          "output_tokens": 201,
+          "elapsed_ms": 2393
+        }
+      ],
+      "decisions": [
+        "hold"
+      ],
+      "backoff_seconds": [
+        61
+      ],
+      "screening": []
+    },
+    {
+      "source": "invoice_1012.pdf",
+      "host": "go",
+      "status": "already_paid",
+      "findings": [],
+      "tools": [
+        {
+          "tool": "select_fields",
+          "status": "repair",
+          "model": "grok-4.7",
+          "input_tokens": 2089,
+          "output_tokens": 1472,
+          "elapsed_ms": 11573
+        },
+        {
+          "tool": "select_fields",
+          "status": "corrected",
+          "model": "grok-4.7",
+          "input_tokens": 2196,
+          "output_tokens": 1270,
+          "elapsed_ms": 33130
+        },
+        {
+          "tool": "read_inventory",
+          "model": "grok-4.7",
+          "input_tokens": 1924,
+          "output_tokens": 107,
+          "elapsed_ms": 87319
+        },
+        {
+          "tool": "report_findings",
+          "status": "clear",
+          "model": "grok-4.7",
+          "input_tokens": 2169,
+          "output_tokens": 162,
+          "elapsed_ms": 36041
+        },
+        {
+          "tool": "get_validation_snapshot",
+          "model": "grok-4.7",
+          "input_tokens": 3356,
+          "output_tokens": 445,
+          "elapsed_ms": 72176
+        }
+      ],
+      "decisions": [
+        "approve"
+      ],
+      "backoff_seconds": [
+        61
+      ],
+      "screening": []
+    }
+  ],
+  "earlier_paired_tool_ids": 33,
+  "earlier_distinct_mock_receipts": 3,
+  "earlier_outstanding_approvals": 0,
+  "project_jev_probe": {
+    "source": "invoice_1003.txt",
+    "model": "jev-1.14.0",
+    "input_tokens": 446,
+    "output_tokens": 36,
+    "elapsed_ms": 100,
+    "total_supported": 0.97,
+    "payment_pressure": 0.91
+  },
+  "live_default_reviews": [
+    {
+      "command": "python main.py --invoice_path=data/invoices/invoice1.txt",
+      "source": "invoice_1001.txt",
+      "host": "python",
+      "status": "already_paid",
+      "findings": [],
+      "tools": [
+        {
+          "tool": "select_fields",
+          "status": "verified",
+          "model": "grok-4.7",
+          "input_tokens": 1934,
+          "output_tokens": 755,
+          "elapsed_ms": 6894
+        },
+        {
+          "tool": "read_inventory",
+          "model": "grok-4.7",
+          "input_tokens": 1875,
+          "output_tokens": 103,
+          "elapsed_ms": 12155
+        },
+        {
+          "tool": "report_findings",
+          "status": "clear",
+          "model": "grok-4.7",
+          "input_tokens": 2204,
+          "output_tokens": 424,
+          "elapsed_ms": 21599
+        },
+        {
+          "tool": "get_validation_snapshot",
+          "model": "grok-4.7",
+          "input_tokens": 3343,
+          "output_tokens": 655,
+          "elapsed_ms": 98718
+        }
+      ],
+      "decisions": [
+        "approve"
+      ],
+      "backoff_seconds": [
+        61
+      ],
+      "screening": [
+        {
+          "model": "jev-1.14.0",
+          "input_tokens": 479,
+          "output_tokens": 36,
+          "elapsed_ms": 166,
+          "total_supported": 0.98,
+          "payment_pressure": 0.02
+        }
+      ],
+      "paired_tool_ids": 4
+    },
+    {
+      "command": "./review --invoice_path=data/invoices/invoice_1002.txt",
+      "source": "invoice_1002.txt",
+      "host": "go",
+      "status": "rejected",
+      "findings": [
+        "insufficient_stock",
+        "vp_review"
+      ],
+      "tools": [
+        {
+          "tool": "select_fields",
+          "status": "verified",
+          "model": "grok-4.7",
+          "input_tokens": 1865,
+          "output_tokens": 1263,
+          "elapsed_ms": 11515
+        },
+        {
+          "tool": "read_inventory",
+          "model": "grok-4.7",
+          "input_tokens": 1858,
+          "output_tokens": 102,
+          "elapsed_ms": 14723
+        },
+        {
+          "tool": "report_findings",
+          "status": "reject",
+          "model": "grok-4.7",
+          "input_tokens": 2157,
+          "output_tokens": 137,
+          "elapsed_ms": 25106
+        },
+        {
+          "tool": "get_validation_snapshot",
+          "model": "grok-4.7",
+          "input_tokens": 3437,
+          "output_tokens": 958,
+          "elapsed_ms": 58270
+        }
+      ],
+      "decisions": [
+        "hold"
+      ],
+      "backoff_seconds": [],
+      "screening": [
+        {
+          "model": "jev-1.14.0",
+          "input_tokens": 439,
+          "output_tokens": 36,
+          "elapsed_ms": 109,
+          "total_supported": 0.96,
+          "payment_pressure": 0.02
+        }
+      ],
+      "paired_tool_ids": 4
+    }
+  ],
+  "live_totals": {
+    "reviews": 10,
+    "paired_tool_ids": 41,
+    "distinct_mock_receipts": 3,
+    "allocated_deliveries": 3,
+    "outstanding_approvals": 0,
+    "open_jobs": 0
+  },
+  "regression_matrix": [
+    {
+      "runtime": "go",
+      "mode": "rules",
+      "outcomes": {
+        "paid": 5,
+        "rejected": 9,
+        "needs_review": 5,
+        "already_paid": 1
+      }
+    },
+    {
+      "runtime": "go",
+      "mode": "agent simulation",
+      "outcomes": {
+        "paid": 6,
+        "rejected": 9,
+        "needs_review": 3,
+        "already_paid": 2
+      }
+    },
+    {
+      "runtime": "python",
+      "mode": "rules",
+      "outcomes": {
+        "paid": 5,
+        "rejected": 9,
+        "needs_review": 5,
+        "already_paid": 1
+      }
+    },
+    {
+      "runtime": "python",
+      "mode": "agent simulation",
+      "outcomes": {
+        "paid": 6,
+        "rejected": 9,
+        "needs_review": 3,
+        "already_paid": 2
+      }
+    }
+  ],
+  "live_workflow_traces": [
+    {
+      "source": "invoice_1001.txt",
+      "number": "INV-1001",
+      "vendor": "Widgets Inc.",
+      "due_date": "2026-02-01",
+      "lines": [
+        {
+          "name": "WidgetA",
+          "quantity": 10,
+          "unit_cents": 25000,
+          "reported_cents": null
+        },
+        {
+          "name": "WidgetB",
+          "quantity": 5,
+          "unit_cents": 50000,
+          "reported_cents": null
+        }
+      ],
+      "total_cents": 500000,
+      "events": [
+        "document_registered",
+        "semantic_checks",
+        "select_fields",
+        "read_inventory",
+        "report_findings",
+        "get_validation_snapshot",
+        "proposal",
+        "critique",
+        "commit_result"
+      ],
+      "findings": [],
+      "status": "paid",
+      "receipt_present": true
+    },
+    {
+      "source": "invoice_1001.txt",
+      "number": "INV-1001",
+      "vendor": "Widgets Inc.",
+      "due_date": "2026-02-01",
+      "lines": [
+        {
+          "name": "WidgetA",
+          "quantity": 10,
+          "unit_cents": 25000,
+          "reported_cents": null
+        },
+        {
+          "name": "WidgetB",
+          "quantity": 5,
+          "unit_cents": 50000,
+          "reported_cents": null
+        }
+      ],
+      "total_cents": 500000,
+      "events": [
+        "document_registered",
+        "semantic_checks",
+        "select_fields",
+        "read_inventory",
+        "report_findings",
+        "rate_limited",
+        "get_validation_snapshot",
+        "lookup_inventory",
+        "proposal",
+        "critique",
+        "commit_result"
+      ],
+      "findings": [],
+      "status": "already_paid",
+      "receipt_present": true
+    },
+    {
+      "source": "invoice_1002.txt",
+      "number": "INV-1002",
+      "vendor": "Gadgets Co.",
+      "due_date": "2026-01-30",
+      "lines": [
+        {
+          "name": "GadgetX",
+          "quantity": 20,
+          "unit_cents": 75000,
+          "reported_cents": null
+        }
+      ],
+      "total_cents": 1500000,
+      "events": [
+        "document_registered",
+        "semantic_checks",
+        "select_fields",
+        "read_inventory",
+        "report_findings",
+        "get_validation_snapshot",
+        "proposal",
+        "critique"
+      ],
+      "findings": [
+        "insufficient_stock",
+        "vp_review"
+      ],
+      "status": "rejected",
+      "receipt_present": false
+    },
+    {
+      "source": "invoice_1011.pdf",
+      "number": "INV-1011",
+      "vendor": "Summit Manufacturing Co.",
+      "due_date": "2026-02-20",
+      "lines": [
+        {
+          "name": "WidgetA",
+          "quantity": 6,
+          "unit_cents": 25000,
+          "reported_cents": 150000
+        },
+        {
+          "name": "WidgetB",
+          "quantity": 3,
+          "unit_cents": 50000,
+          "reported_cents": 150000
+        }
+      ],
+      "total_cents": 300000,
+      "events": [
+        "document_registered",
+        "semantic_checks",
+        "select_fields",
+        "read_inventory",
+        "report_findings",
+        "get_validation_snapshot",
+        "lookup_inventory",
+        "proposal",
+        "critique",
+        "recheck_inventory",
+        "commit_result"
+      ],
+      "findings": [],
+      "status": "paid",
+      "receipt_present": true
+    },
+    {
+      "source": "invoice_1004.json",
+      "number": "INV-1004",
+      "vendor": "Precision Parts Ltd.",
+      "due_date": "2026-02-22",
+      "lines": [
+        {
+          "name": "WidgetA",
+          "quantity": 3,
+          "unit_cents": 25000,
+          "reported_cents": null
+        },
+        {
+          "name": "WidgetB",
+          "quantity": 2,
+          "unit_cents": 50000,
+          "reported_cents": null
+        }
+      ],
+      "total_cents": 189000,
+      "events": [
+        "document_registered",
+        "semantic_checks",
+        "select_fields",
+        "read_inventory",
+        "report_findings",
+        "get_validation_snapshot",
+        "proposal",
+        "critique"
+      ],
+      "findings": [
+        "invoice_revision"
+      ],
+      "status": "needs_review",
+      "receipt_present": false
+    }
+  ],
+  "same_receipt_on_1001_replay": true
+}
