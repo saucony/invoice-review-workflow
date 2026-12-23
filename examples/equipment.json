@@ -1,0 +1,10 @@
+{
+  "invoice_number": "INV-9183",
+  "vendor": "Willow Equipment",
+  "due_date": "2027-02-03",
+  "currency": "USD",
+  "line_items": [
+    {"item": "GadgetX", "quantity": 3, "unit_price": 3600, "amount": 10800}
+  ],
+  "total": 10800
+}

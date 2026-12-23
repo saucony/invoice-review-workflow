@@ -144,7 +144,7 @@ def queue(rows: list[dict], selected: str, provider=None, chosen="", meta=None) 
     jobs = "".join(f'<p>{escape(j[0])} · {escape(j[1].replace("_"," "))} · {escape(j[2])}</p>' for j in meta["jobs"])
     if jobs:
         history = f'<section class="panel"><h2>Pending reviews</h2>{jobs}<small>Refresh for progress. Interrupted reviews expire unpaid.</small></section>' + history
-    toolbar = ('<div class="workflow-note"><b>Three Grok agents</b><small>Local evidence · Web search disabled</small></div>'
+    toolbar = ('<div class="workflow-note"><b>Four Grok roles</b><small>Local evidence · Web search disabled</small></div>'
                if provider else """<form method="post" action="/runs">
                <label class="check"><input name="review_only" type="checkbox"> Skip batch payments</label>
                <button class="ghost">Run 20 samples <span>↗</span></button>
@@ -295,7 +295,8 @@ def detail(row: dict, trace: list[dict], alternatives: list[dict] | None = None,
             f'<pre>{escape(json.dumps(event["detail"], indent=2, ensure_ascii=False))}</pre></details></li>'
         )
     steps, correction, stock = [], "", []
-    labels = {"layout_check": "Source completeness", "map_layout": "Field mapping", "total_rechecked": "Total rechecked",
+    labels = {"extract_invoice": "Document extraction", "read_source": "Original source", "read_receipts": "Receipt history",
+              "read_purchase_order": "Purchase order", "critique_decision": "Independent critique", "layout_check": "Source completeness", "map_layout": "Field mapping", "total_rechecked": "Total rechecked",
               "vp_scrutiny": "Additional VP review", "challenge_resolved": "Disagreement resolved", "select_fields": "Field extraction", "read_inventory": "Inventory lookup",
               "report_findings": "Exception review", "get_validation_snapshot": "VP recommendation",
               "source_challenge": "Independent source check", "challenge_routed": "Disagreement",
@@ -305,9 +306,16 @@ def detail(row: dict, trace: list[dict], alternatives: list[dict] | None = None,
         data = event["detail"]
         kind = event["event"]
         detail_text = data.get("reason") or data.get("detail") or data.get("recommendation") or data.get("outcome")
+        args, result = data.get("arguments", {}), data.get("result", {})
         if kind == "read_inventory":
             stock = data["evidence"]["stock"]
-            detail_text = "Checked requested units against the recorded inventory."
+            detail_text = f'{args.get("sku", "All")} · Products checked {len(result.get("stock", stock))}'
+        elif kind == "read_source":
+            detail_text = f'Inspected original lines {args["start_line"]}–{args["end_line"]}.'
+        elif kind == "read_receipts":
+            detail_text = f'{args["invoice_number"]} · {result.get("receipt") or "No earlier receipt"} · Versions on file {result["versions"]}'
+        elif kind == "read_purchase_order":
+            detail_text = f'{args["scope"]} · {result.get("po", "")} {result.get("status", "")}'
         elif kind == "report_findings":
             stock = data.get("stock", stock)
         elif kind == "rate_limited":
@@ -347,7 +355,7 @@ def detail(row: dict, trace: list[dict], alternatives: list[dict] | None = None,
         metrics = escape(data.get("model", ""))
         if data.get("elapsed_ms"):
             metrics += f" · {int(data['elapsed_ms'])} ms · {int(data['input_tokens'])} in / {int(data['output_tokens'])} out"
-        status = data.get("status") or data.get("decision", {}).get("recommendation") or ""
+        status = data.get("status") or data.get("verdict") or data.get("decision", {}).get("recommendation") or ""
         title = labels.get(kind, kind.replace("_", " ").capitalize())
         steps.append(f"""<li><small>{escape(str(status))}</small>
                  <b>{escape(title)}</b><p>{escape(str(detail_text or ""))}</p>

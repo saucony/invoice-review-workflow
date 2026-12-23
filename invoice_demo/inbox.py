@@ -86,7 +86,7 @@ class Inbox:
             self.db.execute("BEGIN IMMEDIATE")
             # A stopped consumer may have already committed a receipt.
             self.db.execute("""UPDATE incoming_invoices SET state='pending' WHERE state='processing'
-                               AND claimed_at < unixepoch()-480""")
+                               AND claimed_at < unixepoch()-1080""")
             row = self.db.execute("""SELECT id,filename,substr(CAST(content AS BLOB),1,?) FROM incoming_invoices
                 WHERE state='pending' AND id<=? AND (claimed_at IS NULL OR claimed_at<=unixepoch()) ORDER BY id LIMIT 1""",
                 (LIMIT + 1,last)).fetchone()
@@ -177,7 +177,11 @@ def run_python(db_path, provider, lock, active, stop, once=False):
             if index:
                 from .workflow import Workflow
                 doc = Workflow(store).read(path, digest)
-                if doc.invoice:
+                inv = doc.invoice
+                if provider and inv and path.suffix.lower() in {".txt", ".pdf"} and not (
+                        inv.vendor and inv.number and inv.due_date and inv.lines):
+                    return
+                if inv:
                     with store.atomic():
                         store.register(doc.invoice, digest, path.name)
                 return

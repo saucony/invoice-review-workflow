@@ -216,8 +216,8 @@ func TestLiveRoutePreservesAnUnprocessedCompetingVersion(t *testing.T) {
 	}
 	failReconsideration := false
 	app.post = func(_ context.Context, body map[string]any) (grokResponse, error) {
-		if choice, ok := body["tool_choice"].(map[string]string); ok {
-			args := map[string]string{"select_fields": `{"action":"accept","vendor_line":4,"total_line":16,"due_line":8,"reason":"The printed values agree"}`, "report_findings": `{"status":"hold","reason":"Disputed order"}`, "read_inventory": "{}", snapshotTool: "{}"}
+		if choice, ok := scriptedChoice(body); ok {
+			args := map[string]string{"select_fields": `{"action":"accept","vendor_line":4,"total_line":16,"due_line":8,"reason":"The printed values agree"}`, "report_findings": `{"status":"hold","reason":"Disputed order"}`, "critique_decision": supportProposal, "read_inventory": `{"sku":"all"}`, snapshotTool: "{}"}
 			return stubCall(choice["name"], choice["name"], args[choice["name"]]), nil
 		}
 		if failReconsideration && len(body["input"].([]any)) == 1 {

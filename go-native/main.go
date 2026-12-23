@@ -210,6 +210,9 @@ func runInvoiceCLI(db *database, path string, engine *agentRun, reviewOnly bool)
 	var related []document
 	if fixtures[abs] == "" {
 		doc, err = readInvoice(abs, "")
+		if engine.post != nil {
+			doc.requireSourceFields()
+		}
 	} else {
 		doc, related, err = pinnedInvoice(abs, fixtures)
 	}

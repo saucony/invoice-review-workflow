@@ -50,7 +50,7 @@ The comparison shows the immediately preceding attempt on the same obligation. I
 
 ## Recover safely
 
-A live graph records progress in SQLite. The extractor can reread once and the analyst can refresh once. HTTP 429 permits one timed retry. A direct command records other interruptions. The running inbox can claim an interrupted review a second time after 65 seconds. A stopped worker’s claim expires after eight minutes. A one-pass consumer exits when no work is ready. Separate servers share the ledger and use separate provider rate limiters.
+A live graph records progress in SQLite. The extractor can reread once and the analyst can refresh once. HTTP 429 permits one timed retry. A direct command records other interruptions. The running inbox can claim an interrupted review a second time after 65 seconds. A stopped worker’s claim expires after eighteen minutes, leaving time for a fifteen-minute agent review and final storage. A one-pass consumer exits when no work is ready. Separate servers share the ledger and use separate provider rate limiters.
 
 The next history or case read after ten minutes without progress converts an interrupted graph job into an unpaid review. An eventual late answer cannot commit a second decision. New attempts can incur inference charges. The mock receipt remains unique per obligation. The watcher runs only while the local server is open.
 

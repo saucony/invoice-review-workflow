@@ -21,6 +21,9 @@ func (app *reviewServer) processIncoming(path, digest, claim string, index bool)
 	if err != nil {
 		return tracedOutcome{}, err
 	}
+	if app.post != nil {
+		doc.requireSourceFields()
+	}
 	if index {
 		if doc.value == nil {
 			return tracedOutcome{}, nil

@@ -25,7 +25,7 @@ func TestAdaptiveAgentReviews(t *testing.T) {
 		{"quotation absent", "Settled yesterday.", "", "", "rejected", 250, 2, 1, true},
 		{"unfamiliar metadata", "", "office", "metadata", "paid", 250, 1, 1, false},
 		{"duplicate total", "", "balance_due", "total", "rejected", 250, 0, 0, false},
-		{"independent amount reread", "", "", "", "paid", 250, 1, 2, false},
+		{"independent amount reread", "Bank details unchanged.", "", "", "paid", 250, 1, 2, false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -54,7 +54,7 @@ func TestAdaptiveAgentReviews(t *testing.T) {
 			n, reads, attempts := 0, 0, 0
 			a.post = func(ctx context.Context, p map[string]any) (grokResponse, error) {
 				n++
-				if choice, ok := p["tool_choice"].(map[string]string); ok {
+				if choice, ok := scriptedChoice(p); ok {
 					args := map[string]any{}
 					name := choice["name"]
 					switch name {
@@ -66,7 +66,10 @@ func TestAdaptiveAgentReviews(t *testing.T) {
 							t.Fatal("anchored first pass")
 						}
 						args = map[string]any{"action": "accept", "vendor_line": 1, "due_line": 1, "total_line": 1, "reason": "Exact fields"}
+					case "critique_decision":
+						return stubCall(name, fmt.Sprintf("check%d", n), supportProposal), nil
 					case "read_inventory":
+						args = map[string]any{"sku": "all"}
 						reads++
 					case "report_findings":
 						args = map[string]any{"status": "clear", "reason": "Stock passed"}

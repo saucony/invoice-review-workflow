@@ -16,6 +16,9 @@ import (
 // Each invocation owns a single run and the local capabilities for that run.
 // LangGraph chooses conditional transitions. No child ever receives API keys.
 type agentRun struct {
+	original       string
+	recovered      *extraction
+	referral       map[string]any
 	db             *database
 	mu             *sync.Mutex
 	doc            document
@@ -67,7 +70,7 @@ func (a *agentRun) withBackoff(post grokPost) grokPost {
 }
 
 func (a *agentRun) run(parent context.Context, reviewOnly bool) (tracedOutcome, error, error) {
-	ctx, cancel := context.WithTimeout(parent, 7*time.Minute)
+	ctx, cancel := context.WithTimeout(parent, 15*time.Minute)
 	defer cancel()
 	reviewer := "langgraph_simulation"
 	if a.post != nil {
@@ -75,6 +78,7 @@ func (a *agentRun) run(parent context.Context, reviewOnly bool) (tracedOutcome, 
 		a.post = a.withBackoff(a.post)
 	}
 	a.calls = make(map[string]bool)
+	a.original = string(a.doc.text)
 	var failure error
 	if a.post != nil && a.doc.err != nil && len(a.doc.text) > 0 && len(a.doc.text) <= 16000 {
 		if err := a.recoverLayout(ctx); err != nil {
@@ -155,10 +159,11 @@ func (a *agentRun) graph(parent context.Context) error {
 		}
 	}()
 	lines := bufio.NewScanner(output)
+	lines.Buffer(make([]byte, 65536), 1024*1024)
 	enc := json.NewEncoder(input)
 	expected := "extract"
 	var handoff any = map[string]any{}
-	for step := 0; step < 8 && lines.Scan(); step++ {
+	for step := 0; step < 11 && lines.Scan(); step++ {
 		var request struct {
 			Op    string
 			Input any
@@ -185,6 +190,10 @@ func (a *agentRun) graph(parent context.Context) error {
 			}
 		case "approve":
 			a.proposal, err = a.approve(ctx)
+			next = a.proposal
+			expected = "critique"
+		case "critique":
+			a.proposal, err = a.critique(ctx)
 			next = a.proposal
 			expected = "finish"
 			if a.proposal.Recommendation == "recheck" {

@@ -155,10 +155,10 @@ func (a *agentRun) judge(ctx context.Context, state map[string]any, keys ...stri
 }
 
 func (a *agentRun) screen(ctx context.Context, fix *patch) error {
-	if a.jev == nil {
+	if a.jev == nil || (fix == nil && a.recovered == nil && len(a.doc.value.Warnings) == 0 && !semantic.MatchString(a.original)) {
 		return nil
 	}
-	state := map[string]any{"source": string(a.doc.text), "candidate": fmt.Sprintf("%s %.2f", a.doc.value.Currency, float64(a.doc.value.Total)/100)}
+	state := map[string]any{"source": a.original, "candidate": fmt.Sprintf("%s %.2f", a.doc.value.Currency, float64(a.doc.value.Total)/100)}
 	keys := []string{"total", "pressure"}
 	if fix != nil {
 		state["proposed_change"] = fix
@@ -175,10 +175,10 @@ func (a *agentRun) screen(ctx context.Context, fix *patch) error {
 // The VP and Jev form opinions independently. Reuse this source-only evidence
 // on a refresh, never a prior recommendation, chain of thought or model score.
 func (a *agentRun) countercheck(ctx context.Context) error {
-	if a.jev == nil || a.post == nil || a.counter != nil {
+	if a.jev == nil || a.post == nil || a.counter != nil || (!semantic.MatchString(a.original) && a.extraction.Status != "hold") {
 		return nil
 	}
-	s, err := a.judge(ctx, map[string]any{"source": string(a.doc.text), "invoice": a.doc.value.Number}, "cancelled", "redirect")
+	s, err := a.judge(ctx, map[string]any{"source": a.original, "invoice": a.doc.value.Number}, "cancelled", "redirect")
 	if err != nil {
 		return err
 	}

@@ -184,6 +184,13 @@ func (a *agentRun) extract(ctx context.Context, retry bool) (extraction, error) 
 			return ex, err
 		}
 	}
+	if a.recovered != nil && !retry {
+		checked := *a.recovered
+		if a.signals != nil && a.signals.Supported < .8 {
+			checked.Status, checked.Reason = "repair", "Recheck the total on the original line after the independent objection."
+		}
+		return checked, nil
+	}
 	rows := strings.Split(string(d.text), "\n")
 	numbered := make([]string, len(rows))
 	for i, s := range rows {
@@ -222,7 +229,9 @@ func (a *agentRun) extract(ctx context.Context, retry bool) (extraction, error) 
 		feedback = "Supply a valid extraction decision and a short reason."
 	case sel.Action == "hold":
 		ex.Status = "hold"
-	case a.post != nil && !grounded(sel, rows, in):
+	case a.recovered != nil && (sel.Vendor != a.recovered.Evidence.Vendor || sel.Total != a.recovered.Evidence.Total || sel.Due != a.recovered.Evidence.Due):
+		feedback = "The second reading changed the source references."
+	case a.post != nil && a.recovered == nil && !grounded(sel, rows, in):
 		feedback = "Re-read the numbered lines. Cite the exact vendor, final total and due date, or hold if missing."
 	case !retry && a.signals != nil && a.signals.Supported < .8:
 		feedback = "The independent total check disagrees. Inspect the final amount, excluding tax and subtotals as separate candidates."

@@ -64,7 +64,7 @@ def exercise(port, db, secure=False, discrepancy=False, product=False):
 
     if product:
         home = request("/")
-        assert "Run live review" in home and "Three Grok agents" in home and "Web search disabled" in home
+        assert "Run live review" in home and "Four Grok roles" in home and "Web search disabled" in home
         assert 'action="/runs/grok"' in home and "Metered provider calls" in home
         assert "/runs/simulate" not in home and "Run 20 samples" not in home and "test simulation" not in home
         assert "local-test-only-no-inference" not in home

@@ -16,7 +16,8 @@ type stockLine struct {
 	Available *int64 `json:"available"`
 }
 type assessment struct {
-	Purchase orderEvidence `json:"purchase"`
+	Observations []observation `json:"observations,omitempty"`
+	Purchase     orderEvidence `json:"purchase"`
 	toolResult
 	Version    string      `json:"version"`
 	Status     string      `json:"status"`
@@ -61,7 +62,7 @@ func (a *agentRun) evidence() (assessment, error) {
 func (a *agentRun) validate(ctx context.Context, retry bool) (assessment, error) {
 	state := map[string]any{"extraction": a.extraction}
 	if len(a.challenge) > 0 {
-		state["source"] = string(a.doc.text)
+		state["source"] = a.original
 		state["independent_check"] = map[string]any{"cancelled": a.counter.Cancelled, "redirect": a.counter.Redirect}
 	}
 	if retry {
@@ -70,56 +71,16 @@ func (a *agentRun) validate(ctx context.Context, retry bool) (assessment, error)
 		}
 		state["previous_conflict"] = a.validation
 	}
-	user := prompt(state)
-	system := instructions["validate"]
-	tool, err := a.tool(ctx, system, "read_inventory", object(map[string]any{}), user, &struct{}{})
-	if err != nil {
-		return assessment{}, err
-	}
-	v, err := a.evidence()
+	v, answer, err := a.investigate(ctx, state)
 	if err != nil {
 		return v, err
-	}
-	v.Lookup = tool.ID
-	evidence := map[string]any{"purchase": v.Purchase, "stock": v.Stock, "findings": v.Findings, "version": v.Version}
-	if err := a.audit("validation", "read_inventory", struct {
-		toolResult
-		Evidence any `json:"evidence"`
-	}{tool, evidence}); err != nil {
-		return v, err
-	}
-	input := append(user, map[string]string{"type": "function_call", "name": tool.Tool, "call_id": tool.ID, "arguments": "{}"},
-		map[string]string{"type": "function_call_output", "call_id": tool.ID, "output": string(mustJSON(evidence))})
-	var answer struct {
-		Status     string `json:"status"`
-		Reason     string `json:"reason"`
-		Resolution string `json:"resolution"`
-		Quote      string `json:"quote"`
 	}
 	required := map[string]string{"approved": "clear", "needs_review": "hold", "rejected": "reject"}[disposition(v.Findings)]
-	if a.post == nil {
-		answer.Status, answer.Reason = required, "Quantities and amounts reconcile."
-		if len(v.Findings) > 0 {
-			answer.Reason = v.Findings[0].Detail
-		}
-	}
-	fields := map[string]any{"status": enum("clear", "hold", "reject"), "reason": sentence}
-	keys := []string{"status", "reason"}
-	if len(a.challenge) > 0 {
-		fields["resolution"] = enum("dismissed", "unresolved")
-		fields["quote"] = sentence
-		keys = append(keys, "resolution", "quote")
-		system += " " + instructions["challenge"]
-	}
-	v.toolResult, err = a.tool(ctx, system, "report_findings", object(fields, keys...), input, &answer)
-	if err != nil {
-		return v, err
-	}
 	if !validReason(answer.Reason) || !slices.Contains([]string{"clear", "hold", "reject"}, answer.Status) {
 		return v, errors.New("invalid validation report")
 	}
 	if len(a.challenge) > 0 {
-		dismissed := answer.Resolution == "dismissed" && answer.Status == "clear" && validReason(answer.Quote) && strings.Contains(string(a.doc.text), strings.TrimSpace(answer.Quote))
+		dismissed := answer.Resolution == "dismissed" && answer.Status == "clear" && validReason(answer.Quote) && strings.Contains(a.original, strings.TrimSpace(answer.Quote)) && clarifying.MatchString(answer.Quote)
 		if !dismissed {
 			v.Findings = append(v.Findings, a.challenge...)
 			if answer.Status == "clear" {
@@ -157,6 +118,7 @@ func (a *agentRun) approve(ctx context.Context) (draft, error) {
 	}
 	facts := validationSnapshot{Amount: a.doc.value.Total, Currency: a.doc.value.Currency, Findings: findingCodes(a.findings), Policy: findingCodes(a.policy), Report: &v, Limit: vpLimit}
 	facts.Refreshed = a.refreshed
+	facts.Prior = a.referral
 	a.mu.Lock()
 	rows, err := a.db.rows("SELECT DISTINCT version, contents FROM documents WHERE business_key = ? AND version <> ? ORDER BY version LIMIT 4", a.doc.value.key(), v.Version)
 	a.mu.Unlock()
@@ -200,17 +162,47 @@ func (a *agentRun) approve(ctx context.Context) (draft, error) {
 			d.Reason = d.Reconsidered.Reason
 		}
 	}
-	if d.Recommendation == "recheck" {
-		if err := a.audit("approval", "analyst_requested", d); err != nil {
-			return d, err
-		}
-	}
 	err = a.audit("approval", snapshotTool, struct {
 		toolResult
 		Evidence validationSnapshot `json:"evidence"`
 		Decision grokRecommendation `json:"decision"`
 	}{toolResult{snapshotTool, d.Lookup.RequestedCallID, d.Lookup.ReturnedCallID, d.Model, d.InputTokens, d.OutputTokens, time.Since(start).Milliseconds()}, facts, grokRecommendation{d.Recommendation, d.Reason}})
 	if err != nil {
+		return d, err
+	}
+	return d, nil
+}
+
+func (a *agentRun) critique(ctx context.Context) (draft, error) {
+	d, v := a.proposal, a.validation
+	if a.post == nil {
+		return d, nil
+	}
+	first := grokRecommendation{d.Recommendation, d.Reason}
+	facts := d.Lookup.Snapshot
+	state := map[string]any{"proposal": first, "snapshot": facts, "independent_check": a.counter, "can_refresh": !a.refreshed}
+	call, args, err := a.choose(ctx, instructions["critic"], prompt(state), []functionSpec{kit.Critic})
+	if err != nil {
+		return d, err
+	}
+	var review struct {
+		Verdict string `json:"verdict"`
+		Focus   string `json:"focus"`
+		Reason  string `json:"reason"`
+	}
+	if json.Unmarshal(args, &review) != nil || !validReason(review.Reason) {
+		return d, errors.New("invalid critic response")
+	}
+	if err := a.audit("approval", "critique_decision", struct {
+		toolResult
+		Verdict  string             `json:"verdict"`
+		Focus    string             `json:"focus"`
+		Reason   string             `json:"reason"`
+		Proposal grokRecommendation `json:"proposal"`
+		VP       string             `json:"vp_call"`
+		Report   string             `json:"report_call"`
+		Version  string             `json:"version"`
+	}{call, review.Verdict, review.Focus, review.Reason, first, d.Lookup.RequestedCallID, v.ID, v.Version}); err != nil {
 		return d, err
 	}
 	if s := a.counter; s != nil && len(a.challenge) == 0 {
@@ -228,14 +220,33 @@ func (a *agentRun) approve(ctx context.Context) (draft, error) {
 					d.Recommendation = "hold"
 				}
 				d.Reason = a.challenge[0].Detail + " Compare the original notes."
-				return d, a.audit("approval", "challenge_routed", grokRecommendation{d.Recommendation, d.Reason})
+				if err := a.audit("approval", "challenge_routed", grokRecommendation{d.Recommendation, d.Reason}); err != nil {
+					return d, err
+				}
 			}
 		}
 	}
-	if high && !a.refreshed && len(a.policy) == 1 && a.policy[0].Code == "vp_review" && len(v.Findings) == 0 && v.Status == "clear" {
+	if first.Recommendation == "hold" {
+		return d, nil
+	}
+	if review.Verdict == "hold" || (a.refreshed && review.Verdict == "recheck") {
+		d.Recommendation, d.Reason = "hold", review.Reason
+		return d, nil
+	}
+	high := !a.refreshed && len(a.policy) == 1 && a.policy[0].Code == "vp_review" && len(v.Findings) == 0 && v.Status == "clear"
+	if !a.refreshed && (high || review.Verdict == "recheck" || d.Recommendation == "recheck") {
 		d.Recommendation = "recheck"
-		d.Reason = "Above $10,000. Recompute the total and recheck stock and any order terms."
-		return d, a.audit("approval", "vp_scrutiny", map[string]any{"version": v.Version, "amount_cents": facts.Amount, "recommendation": d.Recommendation, "reason": d.Reason})
+		if review.Verdict == "recheck" {
+			d.Reason += " " + review.Reason
+		}
+		if high {
+			d.Reason += " Recompute the high-value total and confirm stock and order terms."
+			if err := a.audit("approval", "vp_scrutiny", map[string]any{"version": v.Version, "amount_cents": facts.Amount, "reason": d.Reason}); err != nil {
+				return d, err
+			}
+		}
+		a.referral = map[string]any{"proposal": first, "critic": review, "previous_report_id": v.ID}
+		return d, a.audit("approval", "analyst_requested", grokRecommendation{d.Recommendation, d.Reason})
 	}
 	return d, nil
 }

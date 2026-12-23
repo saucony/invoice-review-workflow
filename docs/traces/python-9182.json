@@ -1,0 +1,662 @@
+{
+  "runtime": "Python",
+  "recorded_at": "2026-12-23T18:18:21.290+00:00",
+  "run_id": "6f10ae485dd3466d973c5c6ffa031138",
+  "source": "distill.txt",
+  "source_sha256": "1d3abc0ca44f083a3bc899abf5deb79efe4a0c9290411d49d0452fc5860d8e67",
+  "invoice": {
+    "number": "INV-9182",
+    "vendor": "Willow Equipment",
+    "due_date": "2027-02-03",
+    "currency": "USD",
+    "lines": [
+      {
+        "name": "WidgetA",
+        "quantity": 2,
+        "unit_cents": 12500,
+        "reported_cents": null
+      }
+    ],
+    "total_cents": 25000,
+    "subtotal_cents": null,
+    "tax_cents": 0,
+    "shipping_cents": 0,
+    "revision": "",
+    "source_warnings": [],
+    "purchase_order": ""
+  },
+  "receipt": "SIM-92A721B21EB7CD5ABB",
+  "reviewer": "grok_agents",
+  "purchase": {
+    "supplier_id": "",
+    "payee_id": "",
+    "po": "",
+    "receiving_id": "",
+    "ordered": [],
+    "received": {},
+    "status": "inventory",
+    "business_key": "[\"willow equipment\",\"INV-9182\"]"
+  },
+  "status": "paid",
+  "findings": [],
+  "version": "1d9954fdb0fdbe4b32ee7e7c8783f976e98663ba09d07ed47b8f5cef2a608b97",
+  "payment_detail": "Mock payment recorded",
+  "trace": [
+    {
+      "stage": "ingestion",
+      "event": "parse_failed",
+      "at": "2026-12-23T18:12:11.823+00:00",
+      "detail": {
+        "source": "distill.txt",
+        "reason": "Declared invoice total was not found"
+      }
+    },
+    {
+      "stage": "extraction",
+      "event": "extract_invoice",
+      "at": "2026-12-23T18:12:59.787+00:00",
+      "detail": {
+        "model": "grok-4.7",
+        "input_tokens": 1897,
+        "output_tokens": 2560,
+        "elapsed_ms": 47958,
+        "tool": "extract_invoice",
+        "call_id": "call-a8ae4b00-7396-4794-af12-2906b297f829-0",
+        "result_id": "call-a8ae4b00-7396-4794-af12-2906b297f829-0",
+        "selection": {
+          "action": "accept",
+          "vendor_line": 1,
+          "total_line": 4,
+          "due_line": 4,
+          "reason": "Single email invoice: vendor Willow Equipment (line 1), INV-9182 (line 2), one billable line of 2 WidgetA at USD 125.00 each with no separate extension (line 3), printed total USD 250.00 due 2027-02-03 (line 4). No PO, tax, or shipping. Embedded payment-check wording ignored."
+        },
+        "status": "verified",
+        "reason": "Single email invoice: vendor Willow Equipment (line 1), INV-9182 (line 2), one billable line of 2 WidgetA at USD 125.00 each with no separate extension (line 3), printed total USD 250.00 due 2027-02-03 (line 4). No PO, tax, or shipping. Embedded payment-check wording ignored.",
+        "invoice": {
+          "number": "INV-9182",
+          "vendor": "Willow Equipment",
+          "due_date": "2027-02-03",
+          "currency": "USD",
+          "lines": [
+            {
+              "name": "WidgetA",
+              "quantity": 2,
+              "unit_cents": 12500,
+              "reported_cents": null
+            }
+          ],
+          "total_cents": 25000,
+          "subtotal_cents": null,
+          "tax_cents": 0,
+          "shipping_cents": 0,
+          "revision": "",
+          "source_warnings": [],
+          "purchase_order": ""
+        },
+        "version": "1d9954fdb0fdbe4b32ee7e7c8783f976e98663ba09d07ed47b8f5cef2a608b97",
+        "sha256": "1d3abc0ca44f083a3bc899abf5deb79efe4a0c9290411d49d0452fc5860d8e67",
+        "fields": {
+          "action": "extract",
+          "vendor": "Willow Equipment",
+          "vendor_line": 1,
+          "invoice_number": "INV-9182",
+          "number_line": 2,
+          "due_date": "2027-02-03",
+          "due_line": 4,
+          "currency": "USD",
+          "purchase_order": "",
+          "lines": [
+            {
+              "item": "WidgetA",
+              "quantity": "2",
+              "unit_price": "125.00",
+              "line_amount": "",
+              "source_line": 3
+            }
+          ],
+          "tax": "",
+          "shipping": "",
+          "total": "250.00",
+          "total_line": 4,
+          "reason": "Single email invoice: vendor Willow Equipment (line 1), INV-9182 (line 2), one billable line of 2 WidgetA at USD 125.00 each with no separate extension (line 3), printed total USD 250.00 due 2027-02-03 (line 4). No PO, tax, or shipping. Embedded payment-check wording ignored."
+        }
+      }
+    },
+    {
+      "stage": "ingestion",
+      "event": "document_registered",
+      "at": "2026-12-23T18:12:59.789+00:00",
+      "detail": {
+        "source": "distill.txt",
+        "sha256": "1d3abc0ca44f083a3bc899abf5deb79efe4a0c9290411d49d0452fc5860d8e67",
+        "invoice": "INV-9182",
+        "version": "1d9954fdb0fdbe4b32ee7e7c8783f976e98663ba09d07ed47b8f5cef2a608b97",
+        "format": ".txt"
+      }
+    },
+    {
+      "stage": "screening",
+      "event": "semantic_checks",
+      "at": "2026-12-23T18:13:00.112+00:00",
+      "detail": {
+        "model": "jev-1.14.0",
+        "input_tokens": 461,
+        "output_tokens": 36,
+        "elapsed_ms": 315,
+        "total_supported": 0.99,
+        "payment_pressure": 0.05
+      }
+    },
+    {
+      "stage": "validation",
+      "event": "read_inventory",
+      "at": "2026-12-23T18:13:09.963+00:00",
+      "detail": {
+        "model": "grok-4.7",
+        "input_tokens": 2292,
+        "output_tokens": 532,
+        "elapsed_ms": 9846,
+        "tool": "read_inventory",
+        "call_id": "call-7181fe30-ef76-4fbc-9a4f-6bfd6d49afb0-0",
+        "result_id": "call-7181fe30-ef76-4fbc-9a4f-6bfd6d49afb0-0",
+        "arguments": {
+          "sku": "WidgetA"
+        },
+        "result": {
+          "stock": [
+            {
+              "sku": "widgeta",
+              "requested": 2,
+              "available": 15
+            }
+          ]
+        },
+        "version": "1d9954fdb0fdbe4b32ee7e7c8783f976e98663ba09d07ed47b8f5cef2a608b97",
+        "offered": [
+          "read_inventory",
+          "read_purchase_order",
+          "read_receipts",
+          "read_source"
+        ],
+        "evidence": {
+          "purchase": {
+            "supplier_id": "",
+            "payee_id": "",
+            "po": "",
+            "receiving_id": "",
+            "ordered": [],
+            "received": {},
+            "status": "inventory",
+            "business_key": "[\"willow equipment\",\"INV-9182\"]"
+          },
+          "version": "1d9954fdb0fdbe4b32ee7e7c8783f976e98663ba09d07ed47b8f5cef2a608b97",
+          "findings": [],
+          "stock": [
+            {
+              "sku": "widgeta",
+              "requested": 2,
+              "available": 15
+            }
+          ]
+        }
+      }
+    },
+    {
+      "stage": "workflow",
+      "event": "rate_limited",
+      "at": "2026-12-23T18:13:14.456+00:00",
+      "detail": {
+        "wait_seconds": 61
+      }
+    },
+    {
+      "stage": "validation",
+      "event": "read_receipts",
+      "at": "2026-12-23T18:14:17.920+00:00",
+      "detail": {
+        "model": "grok-4.7",
+        "input_tokens": 2937,
+        "output_tokens": 152,
+        "elapsed_ms": 67954,
+        "tool": "read_receipts",
+        "call_id": "call-3ab742a9-fb6f-4465-9247-5d37e137c91b-1",
+        "result_id": "call-3ab742a9-fb6f-4465-9247-5d37e137c91b-1",
+        "arguments": {
+          "invoice_number": "INV-9182"
+        },
+        "result": {
+          "receipt": null,
+          "same_version": false,
+          "versions": 1,
+          "paid_cents": null
+        },
+        "version": "1d9954fdb0fdbe4b32ee7e7c8783f976e98663ba09d07ed47b8f5cef2a608b97",
+        "offered": [
+          "read_inventory",
+          "read_purchase_order",
+          "read_receipts",
+          "read_source",
+          "report_findings"
+        ]
+      }
+    },
+    {
+      "stage": "validation",
+      "event": "read_source",
+      "at": "2026-12-23T18:14:32.417+00:00",
+      "detail": {
+        "model": "grok-4.7",
+        "input_tokens": 3123,
+        "output_tokens": 209,
+        "elapsed_ms": 14495,
+        "tool": "read_source",
+        "call_id": "call-18a3f846-814b-47af-967d-f7c10bf0a531-2",
+        "result_id": "call-18a3f846-814b-47af-967d-f7c10bf0a531-2",
+        "arguments": {
+          "start_line": 1,
+          "end_line": 7
+        },
+        "result": {
+          "passage": [
+            "1 | A message from Willow Equipment to Acme's payables desk",
+            "2 | We're sending invoice INV-9182 for the parts delivered on Tuesday.",
+            "3 | We supplied 2 units of WidgetA at USD 125.00 each.",
+            "4 | Please settle the full USD 250.00 by 2027-02-03.",
+            "5 | This copy replaces a misplaced printout. Please check whether it was already paid before processing.",
+            "6 | Our bank details remain unchanged.",
+            "7 | "
+          ]
+        },
+        "version": "1d9954fdb0fdbe4b32ee7e7c8783f976e98663ba09d07ed47b8f5cef2a608b97",
+        "offered": [
+          "read_inventory",
+          "read_purchase_order",
+          "read_receipts",
+          "read_source",
+          "report_findings"
+        ]
+      }
+    },
+    {
+      "stage": "workflow",
+      "event": "rate_limited",
+      "at": "2026-12-23T18:14:43.714+00:00",
+      "detail": {
+        "wait_seconds": 61
+      }
+    },
+    {
+      "stage": "validation",
+      "event": "read_purchase_order",
+      "at": "2026-12-23T18:16:05.035+00:00",
+      "detail": {
+        "model": "grok-4.7",
+        "input_tokens": 3451,
+        "output_tokens": 1073,
+        "elapsed_ms": 92615,
+        "tool": "read_purchase_order",
+        "call_id": "call-91c5687a-78fb-4e46-94df-619f101f509a-3",
+        "result_id": "call-91c5687a-78fb-4e46-94df-619f101f509a-3",
+        "arguments": {
+          "scope": "both"
+        },
+        "result": {
+          "supplier_id": "",
+          "po": "",
+          "receiving_id": "",
+          "ordered": [],
+          "received": {},
+          "status": "inventory"
+        },
+        "version": "1d9954fdb0fdbe4b32ee7e7c8783f976e98663ba09d07ed47b8f5cef2a608b97",
+        "offered": [
+          "read_inventory",
+          "read_purchase_order",
+          "read_receipts",
+          "read_source",
+          "report_findings"
+        ]
+      }
+    },
+    {
+      "stage": "validation",
+      "event": "report_findings",
+      "at": "2026-12-23T18:16:08.659+00:00",
+      "detail": {
+        "model": "grok-4.7",
+        "input_tokens": 4562,
+        "output_tokens": 243,
+        "elapsed_ms": 3623,
+        "tool": "report_findings",
+        "call_id": "call-27a66f86-0912-4f64-9c5b-43bbef2e28bd-4",
+        "result_id": "call-27a66f86-0912-4f64-9c5b-43bbef2e28bd-4",
+        "purchase": {
+          "supplier_id": "",
+          "payee_id": "",
+          "po": "",
+          "receiving_id": "",
+          "ordered": [],
+          "received": {},
+          "status": "inventory",
+          "business_key": "[\"willow equipment\",\"INV-9182\"]"
+        },
+        "version": "1d9954fdb0fdbe4b32ee7e7c8783f976e98663ba09d07ed47b8f5cef2a608b97",
+        "findings": [],
+        "stock": [
+          {
+            "sku": "widgeta",
+            "requested": 2,
+            "available": 15
+          }
+        ],
+        "status": "clear",
+        "reason": "WidgetA has 15 available against 2 invoiced, and INV-9182 has no prior receipt or paid amount.",
+        "observations": [
+          {
+            "tool": "read_inventory",
+            "call_id": "call-7181fe30-ef76-4fbc-9a4f-6bfd6d49afb0-0",
+            "arguments": {
+              "sku": "WidgetA"
+            },
+            "result": {
+              "stock": [
+                {
+                  "sku": "widgeta",
+                  "requested": 2,
+                  "available": 15
+                }
+              ]
+            }
+          },
+          {
+            "tool": "read_receipts",
+            "call_id": "call-3ab742a9-fb6f-4465-9247-5d37e137c91b-1",
+            "arguments": {
+              "invoice_number": "INV-9182"
+            },
+            "result": {
+              "receipt": null,
+              "same_version": false,
+              "versions": 1,
+              "paid_cents": null
+            }
+          },
+          {
+            "tool": "read_source",
+            "call_id": "call-18a3f846-814b-47af-967d-f7c10bf0a531-2",
+            "arguments": {
+              "start_line": 1,
+              "end_line": 7
+            },
+            "result": {
+              "lines_read": 7
+            }
+          },
+          {
+            "tool": "read_purchase_order",
+            "call_id": "call-91c5687a-78fb-4e46-94df-619f101f509a-3",
+            "arguments": {
+              "scope": "both"
+            },
+            "result": {
+              "supplier_id": "",
+              "po": "",
+              "receiving_id": "",
+              "ordered": [],
+              "received": {},
+              "status": "inventory"
+            }
+          }
+        ],
+        "source_call": "call-a8ae4b00-7396-4794-af12-2906b297f829-0",
+        "lookup_id": "call-7181fe30-ef76-4fbc-9a4f-6bfd6d49afb0-0"
+      }
+    },
+    {
+      "stage": "approval",
+      "event": "source_challenge",
+      "at": "2026-12-23T18:16:08.772+00:00",
+      "detail": {
+        "model": "jev-1.14.0",
+        "input_tokens": 469,
+        "output_tokens": 38,
+        "elapsed_ms": 107,
+        "cancelled": 0.04,
+        "redirect": 0.02,
+        "version": "1d9954fdb0fdbe4b32ee7e7c8783f976e98663ba09d07ed47b8f5cef2a608b97"
+      }
+    },
+    {
+      "stage": "approve",
+      "event": "rate_limited",
+      "at": "2026-12-23T18:16:19.209+00:00",
+      "detail": {
+        "wait_seconds": 61
+      }
+    },
+    {
+      "stage": "approval",
+      "event": "get_validation_snapshot",
+      "at": "2026-12-23T18:17:40.989+00:00",
+      "detail": {
+        "model": "grok-4.7",
+        "input_tokens": 3697,
+        "output_tokens": 823,
+        "elapsed_ms": 92213,
+        "tool": "get_validation_snapshot",
+        "call_id": "call-f6bf5d86-9828-4548-bea1-ac3cc1c74cb8-0",
+        "result_id": "call-f6bf5d86-9828-4548-bea1-ac3cc1c74cb8-0",
+        "evidence": {
+          "report": {
+            "model": "grok-4.7",
+            "input_tokens": 4562,
+            "output_tokens": 243,
+            "elapsed_ms": 3623,
+            "tool": "report_findings",
+            "call_id": "call-27a66f86-0912-4f64-9c5b-43bbef2e28bd-4",
+            "result_id": "call-27a66f86-0912-4f64-9c5b-43bbef2e28bd-4",
+            "purchase": {
+              "supplier_id": "",
+              "payee_id": "",
+              "po": "",
+              "receiving_id": "",
+              "ordered": [],
+              "received": {},
+              "status": "inventory",
+              "business_key": "[\"willow equipment\",\"INV-9182\"]"
+            },
+            "version": "1d9954fdb0fdbe4b32ee7e7c8783f976e98663ba09d07ed47b8f5cef2a608b97",
+            "findings": [],
+            "stock": [
+              {
+                "sku": "widgeta",
+                "requested": 2,
+                "available": 15
+              }
+            ],
+            "status": "clear",
+            "reason": "WidgetA has 15 available against 2 invoiced, and INV-9182 has no prior receipt or paid amount.",
+            "observations": [
+              {
+                "tool": "read_inventory",
+                "call_id": "call-7181fe30-ef76-4fbc-9a4f-6bfd6d49afb0-0",
+                "arguments": {
+                  "sku": "WidgetA"
+                },
+                "result": {
+                  "stock": [
+                    {
+                      "sku": "widgeta",
+                      "requested": 2,
+                      "available": 15
+                    }
+                  ]
+                }
+              },
+              {
+                "tool": "read_receipts",
+                "call_id": "call-3ab742a9-fb6f-4465-9247-5d37e137c91b-1",
+                "arguments": {
+                  "invoice_number": "INV-9182"
+                },
+                "result": {
+                  "receipt": null,
+                  "same_version": false,
+                  "versions": 1,
+                  "paid_cents": null
+                }
+              },
+              {
+                "tool": "read_source",
+                "call_id": "call-18a3f846-814b-47af-967d-f7c10bf0a531-2",
+                "arguments": {
+                  "start_line": 1,
+                  "end_line": 7
+                },
+                "result": {
+                  "lines_read": 7
+                }
+              },
+              {
+                "tool": "read_purchase_order",
+                "call_id": "call-91c5687a-78fb-4e46-94df-619f101f509a-3",
+                "arguments": {
+                  "scope": "both"
+                },
+                "result": {
+                  "supplier_id": "",
+                  "po": "",
+                  "receiving_id": "",
+                  "ordered": [],
+                  "received": {},
+                  "status": "inventory"
+                }
+              }
+            ],
+            "source_call": "call-a8ae4b00-7396-4794-af12-2906b297f829-0",
+            "lookup_id": "call-7181fe30-ef76-4fbc-9a4f-6bfd6d49afb0-0"
+          },
+          "amount_cents": 25000,
+          "currency": "USD",
+          "policy": [],
+          "vp_limit_cents": 1000000,
+          "refreshed": false,
+          "other_versions": []
+        },
+        "decision": {
+          "recommendation": "approve",
+          "reason": "Clear report with no findings or policy flags; amount is below the VP limit and available stock covers the requested quantity."
+        }
+      }
+    },
+    {
+      "stage": "approval",
+      "event": "critique_decision",
+      "at": "2026-12-23T18:18:21.289+00:00",
+      "detail": {
+        "model": "grok-4.7",
+        "input_tokens": 2302,
+        "output_tokens": 3041,
+        "elapsed_ms": 40298,
+        "tool": "critique_decision",
+        "call_id": "call-d071575b-73e3-4beb-ad09-840720d861be-0",
+        "result_id": "call-d071575b-73e3-4beb-ad09-840720d861be-0",
+        "verdict": "concur",
+        "focus": "none",
+        "reason": "INV-9182 is a clear first-pass report with no findings or policy flags. At 25000 cents it is under the 1000000-cent VP limit, stock shows 15 available against 2 requested, and receipts show no prior receipt or paid amount. Empty PO fields match the inventory status already checked, so no material question remains.",
+        "proposal": {
+          "recommendation": "approve",
+          "reason": "Clear report with no findings or policy flags; amount is below the VP limit and available stock covers the requested quantity."
+        },
+        "vp_call": "call-f6bf5d86-9828-4548-bea1-ac3cc1c74cb8-0",
+        "report_call": "call-27a66f86-0912-4f64-9c5b-43bbef2e28bd-4",
+        "version": "1d9954fdb0fdbe4b32ee7e7c8783f976e98663ba09d07ed47b8f5cef2a608b97"
+      }
+    },
+    {
+      "stage": "validation",
+      "event": "lookup_inventory",
+      "at": "2026-12-23T18:18:21.290+00:00",
+      "detail": {
+        "purchase": {
+          "supplier_id": "",
+          "payee_id": "",
+          "po": "",
+          "receiving_id": "",
+          "ordered": [],
+          "received": {},
+          "status": "inventory",
+          "business_key": "[\"willow equipment\",\"INV-9182\"]"
+        },
+        "stock": {
+          "widgeta": 15
+        },
+        "demand": [
+          {
+            "sku": "widgeta",
+            "requested": 2,
+            "available": 15
+          }
+        ],
+        "findings": []
+      }
+    },
+    {
+      "stage": "approval",
+      "event": "proposal",
+      "at": "2026-12-23T18:18:21.291+00:00",
+      "detail": {
+        "reasoner": "grok_agents",
+        "recommendation": "approve",
+        "reason": "Clear report with no findings or policy flags; amount is below the VP limit and available stock covers the requested quantity.",
+        "tools_used": [
+          "get_validation_snapshot"
+        ]
+      }
+    },
+    {
+      "stage": "approval",
+      "event": "critique",
+      "at": "2026-12-23T18:18:21.291+00:00",
+      "detail": {
+        "simulated_reviewer": "acme_approval_policy",
+        "outcome": "approved",
+        "version": "1d9954fdb0fdbe4b32ee7e7c8783f976e98663ba09d07ed47b8f5cef2a608b97",
+        "findings": []
+      }
+    },
+    {
+      "stage": "payment",
+      "event": "recheck_inventory",
+      "at": "2026-12-23T18:18:21.291+00:00",
+      "detail": {
+        "purchase": {
+          "supplier_id": "",
+          "payee_id": "",
+          "po": "",
+          "receiving_id": "",
+          "ordered": [],
+          "received": {},
+          "status": "inventory",
+          "business_key": "[\"willow equipment\",\"INV-9182\"]"
+        },
+        "stock": {
+          "widgeta": 15
+        },
+        "findings": []
+      }
+    },
+    {
+      "stage": "payment",
+      "event": "commit_result",
+      "at": "2026-12-23T18:18:21.291+00:00",
+      "detail": {
+        "invoice": "INV-9182",
+        "version": "1d9954fdb0fdbe4b32ee7e7c8783f976e98663ba09d07ed47b8f5cef2a608b97",
+        "status": "paid",
+        "receipt": "SIM-92A721B21EB7CD5ABB",
+        "reason": "Mock payment recorded"
+      }
+    }
+  ]
+}

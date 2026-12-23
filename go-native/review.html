@@ -100,7 +100,7 @@
 {{else}}
   <header class="home"><div><p class="eyebrow">Accounts payable &nbsp; / &nbsp; Operations</p>
     <h1>Invoice review</h1>{{if or .Total .Query .Status (gt .Page 1) (ne .View "all")}}<a class="skip-queue" href="#history">Jump to run history ↓</a>{{end}}</div>
-    {{if .GrokAvailable}}<div class="workflow-note"><b>Three Grok agents</b><small>Local evidence · Web search disabled</small></div>{{else}}<form method="post" action="/runs"><label class="check"><input name="review_only" type="checkbox"> Skip batch payments</label><button class="ghost">Run 20 samples <span>↗</span></button><small>Test mode · Rules only</small></form>{{end}}
+    {{if .GrokAvailable}}<div class="workflow-note"><b>Four Grok roles</b><small>Local evidence · Web search disabled</small></div>{{else}}<form method="post" action="/runs"><label class="check"><input name="review_only" type="checkbox"> Skip batch payments</label><button class="ghost">Run 20 samples <span>↗</span></button><small>Test mode · Rules only</small></form>{{end}}
   </header>
   <section class="intake" aria-label="Automatic intake"><div><b>Automatic intake</b><span>Add a synthetic file to <code>{{if eq .Inbox "."}}data/invoices/{{else}}{{.Inbox}}/{{end}}</code> or insert a row in <code>incoming_invoices</code>. {{if .GrokAvailable}}New arrivals trigger metered review automatically.{{else}}New arrivals use scripted replies.{{end}}</span></div><output id="intake" aria-live="polite">Checking arrivals…</output></section>
   <div class="columns">

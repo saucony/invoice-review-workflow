@@ -152,7 +152,7 @@ func (v *caseReview) summarize() {
 				item.Text += fmt.Sprintf(" · Repair supported %.0f%%", *s.Correction*100)
 			}
 			item.Label = "Jev estimates"
-		case "select_fields":
+		case "select_fields", "extract_invoice":
 			var e extraction
 			if json.Unmarshal(event.Detail, &e) != nil {
 				continue
@@ -164,9 +164,50 @@ func (v *caseReview) summarize() {
 			if e.Evidence.Vendor > 0 {
 				item.Text += fmt.Sprintf(" Vendor L%d · Total L%d · Due L%d", e.Evidence.Vendor, e.Evidence.Total, e.Evidence.Due)
 			}
-		case "read_inventory":
-			item.Title, item.Label = "Inventory lookup", "SQLite"
-			item.Text = "Read the available units for the invoice items."
+		case "critique_decision":
+			var review struct{ Reason, Verdict string }
+			if json.Unmarshal(event.Detail, &review) != nil {
+				continue
+			}
+			item.Title, item.Label, item.Text = eventLabels[event.Event], review.Verdict, review.Reason
+		case "analyst_requested":
+			var follow grokRecommendation
+			_ = json.Unmarshal(event.Detail, &follow)
+			item.Title, item.Label, item.Text = "Analyst follow-up", "Recheck", follow.Reason
+		case "read_inventory", "read_purchase_order", "read_receipts", "read_source":
+			var read struct {
+				Args struct {
+					SKU, Scope string
+					Number     string `json:"invoice_number"`
+					First      int    `json:"start_line"`
+					Last       int    `json:"end_line"`
+				} `json:"arguments"`
+				Result struct {
+					Receipt, PO, Status string
+					Versions            int
+					Stock               []stockLine
+				}
+			}
+			_ = json.Unmarshal(event.Detail, &read)
+			item.Title, item.Label = eventLabels[event.Event], "SQLite"
+			switch event.Event {
+			case "read_source":
+				item.Label = "Document"
+				item.Text = fmt.Sprintf("Inspected original lines %d–%d.", read.Args.First, read.Args.Last)
+			case "read_receipts":
+				receipt := read.Result.Receipt
+				if receipt == "" {
+					receipt = "No earlier receipt"
+				}
+				item.Text = fmt.Sprintf("%s · %s · Versions on file %d", read.Args.Number, receipt, read.Result.Versions)
+			case "read_purchase_order":
+				item.Text = fmt.Sprintf("%s · %s %s", read.Args.Scope, read.Result.PO, read.Result.Status)
+			default:
+				item.Text = "Read the available units for the invoice items."
+				if read.Args.SKU != "" {
+					item.Text = fmt.Sprintf("%s · Products checked %d", read.Args.SKU, len(read.Result.Stock))
+				}
+			}
 		case "report_findings":
 			var report assessment
 			if json.Unmarshal(event.Detail, &report) != nil {

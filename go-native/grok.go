@@ -58,6 +58,7 @@ type revisionEvidence struct {
 }
 
 type validationSnapshot struct {
+	Prior        map[string]any     `json:"prior_challenge,omitempty"`
 	Alternatives []revisionEvidence `json:"other_versions,omitempty"`
 	Refreshed    bool               `json:"refreshed,omitempty"`
 	Report       *assessment        `json:"report,omitempty"`
@@ -101,7 +102,7 @@ func newGrokClient(key string, interval time.Duration) grokPost {
 	transport.Proxy = nil
 	client := &http.Client{
 		Transport: transport,
-		Timeout:   50 * time.Second,
+		Timeout:   90 * time.Second,
 		CheckRedirect: func(*http.Request, []*http.Request) error {
 			return http.ErrUseLastResponse
 		},

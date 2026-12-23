@@ -1,10 +1,32 @@
 # Acme Payables
 
-Accounts payable receives a text invoice for **$9,975** and a PDF of the same bill. One line reads `$3,500.O0`. Seven units at $500 support the correction. Both files can be reviewed independently and still produce just one mock payment.
+A supplier sends a replacement copy of a bill. Has it already been paid? In this [six-line email](examples/distill.txt), the invoice number, quantities and total are embedded in prose. Grok extracted the fields, chose to check receipt history, read the original email again and inspected the order. The analyst found **15 units available for 2 requested** and **no prior payment**. The VP approved $250, the critic agreed, and SQLite committed one mock receipt.
 
-Three Grok agents handle extraction, validation and VP review. LangGraph routes disagreements back for a second look. Jev can challenge the reading of the source. SQLite checks the approved version against current evidence and records the receipt in one transaction. Payments are simulated.
+[Inspect the Python review](docs/traces/python-9182.json) · [Follow the Go recheck](docs/traces/go-9183.json) · [Set up](#one-time-setup) · [Try the desk without keys](#try-the-desk-without-keys) · [Review the tests](docs/verification.md) · [Read the brief](issuer/README.md)
 
-[Set up](#one-time-setup) · [Try the desk without keys](#try-the-desk-without-keys) · [Inspect a live trace](docs/measurements.json) · [Review the tests](docs/verification.md) · [Read the brief](issuer/README.md)
+## Follow a decision
+
+Run this from the repository root with Python 3.10+ to inspect the saved live evidence. It requires no keys or installed packages.
+
+```sh
+python3 scripts/check_trace.py
+```
+
+The checker verifies the original file digests and pairs each tool request with its result. The two live recordings show different paths.
+
+| Source | What to look for |
+| --- | --- |
+| [Python · $250](docs/traces/python-9182.json) | Eight paired calls from extraction through independent critique. Jev checked the source and payment instructions. The final event records the mock receipt. |
+| [Go · $10,800](docs/traces/go-9183.json) | Twelve paired calls. The VP questioned the $10,800 total and available stock. The critic agreed. The analyst checked stock, source and order again and confirmed 3 × $3,600 with five units available. Final approval timed out, so the invoice stayed unpaid. |
+
+The $10,000 rule requires extra scrutiny. The VP chooses the question and the analyst chooses how to investigate it. Every payment in this demo is simulated.
+
+To run the examples with **live inference** after setup, use either host. The first tests extraction from prose. The second puts a $10,800 purchase through the additional VP review.
+
+```sh
+python main.py --invoice_path=examples/distill.txt
+./review --invoice_path=examples/equipment.json
+```
 
 ## Running the system
 
@@ -16,7 +38,7 @@ python main.py --invoice_path=data/invoices/invoice1.txt
 
 This one command runs every stage. It finds the local environment, initializes SQLite and prints one JSON result on stdout. Progress goes to stderr.
 
-**Offline means web and X search are disabled.** Inference is live and metered. Three agents use Grok 4.7 with high reasoning effort. A dedicated Jev key enables independent checks of the printed amount and payment instructions. A provider failure stops payment.
+**Offline means web and X search are disabled.** Inference is live and metered. Four roles use Grok 4.7 with high reasoning effort. A dedicated Jev key enables a second opinion on ambiguous amounts and payment instructions. A provider failure stops payment.
 
 The sample set names the first file `invoice_1001.txt`. If the brief’s example path is absent, the launcher resolves `invoice1.txt` to that hash-checked original. The output records `example_alias`. A clean approval produces a $5,000 simulated receipt. Repeating it rechecks the evidence and reuses the receipt.
 
@@ -26,12 +48,12 @@ For Go, run `./review --invoice_path=data/invoices/invoice1.txt`. Both hosts sha
 
 | Stage | What runs | Where to look in the JSON |
 | --- | --- | --- |
-| Ingestion | [Python](invoice_demo/ingest.py) or [Go](go-native/ingest.go) reads the file. Grok selects the source lines and can request a reread. | `invoice` contains vendor, line items, quantities, due date and total in cents. `select_fields` records the citations. |
-| Validation | The [analyst](agents/graph.py) calls SQLite and reports discrepancies. | `read_inventory` and `report_findings` link the quantities to the report by call ID. |
-| Approval | The VP reads that report, checks the $10,000 threshold and can request another check. Local critique tests the recommendation. | Follow `get_validation_snapshot`, `proposal` and `critique` in `trace`. |
+| Ingestion | The extractor cites source fields, reconstructs unfamiliar text and can revise its answer after arithmetic feedback. | `extract_invoice` contains the original field references. `select_fields` checks a parser candidate. |
+| Validation | The analyst chooses [parameterized tools](go-native/toolkit.json) for stock, orders, receipt history and source passages. | Compare `offered`, `arguments` and `result` on each read. `report_findings` links the observations. |
+| Approval | The VP proposes an outcome. A separately instructed Grok critic can concur, hold or request specific evidence. LangGraph returns the question to the analyst and the updated report to the VP. | Follow `get_validation_snapshot`, `critique_decision` and any `analyst_requested` event. The local policy check is recorded separately as `critique`. |
 | Payment | [Python](invoice_demo/store.py) or [Go](go-native/workflow.go) commits a mock payment for the approved version. Rejections keep their reasons. | Check `status`, `receipt` and `findings`. A new or reused receipt has a `commit_result` event. |
 
-In the [live comparison](docs/verification.md#live-checks), Python and Go agreed on all 30 paired synthetic cases. The review records separate 22 individual decisions from 38 grouped diagnostic results. The [earlier trace summaries](docs/measurements.json) also show a $5,000 receipt reused on replay and a $15,000 invoice rejected for stock.
+A second example in the supplied data pairs a $9,975 text invoice with a PDF of the same bill. Seven units at $500 corroborate the printed `$3,500.O0`. Correcting the working copy preserves the original file and the financial identity, so the two formats share one receipt. [Inspect the OCR case](docs/verification.md#inspect-one-decision).
 
 ## One-time setup
 
@@ -99,7 +121,7 @@ For a one-pass consumer, use `python main.py --drain` or `./review --drain`. A s
 
 ## CLI and API
 
-The CLI accepts a single TXT, PDF, JSON, CSV or XML invoice. These examples use live inference. Each run emits one JSON object containing the decision and structured audit events. For a new example, pass a path to your own synthetic invoice. The CLI sends its extracted text to Grok and to Jev when configured. Only use data you can share with those services.
+The CLI accepts a single TXT, PDF, JSON, CSV or XML invoice. These examples use live inference. Each run emits one JSON object containing the decision and structured audit events. For a new example, pass a path to your own synthetic invoice. The CLI sends the source to Grok and, for selected checks, to Jev when configured. Only use data you can share with those services.
 
 ```sh
 python main.py --invoice_path=data/invoices/invoice_1012.txt
@@ -135,8 +157,8 @@ The server listens on loopback. Both entry points use the configured Grok model 
 
 A failed graph or provider leaves payment blocked and records the failure. The CLI returns a nonzero status on execution failure. A correctly handled business rejection is a completed run.
 
-- [Grok 4.7](https://docs.grok.com/developers/grok-4-7) powers three independent roles with high reasoning effort. Only local application functions are offered. The client disables hosted tools and response storage. The extractor receives synthetic source text. The analyst sees the structured extraction. The VP receives the validation report and policy evidence.
-- With the dedicated project key, [Jev](https://docs.typesafe.ai/models) runs as `jev-latest`. Each trace records the returned version. At extraction it checks the printed total, payment pressure and any proposed OCR repair. The first Grok selection is blind to those scores. A separate source check challenges cancellation or changed remittance instructions at approval. The initial VP decision precedes comparison with those scores. A disagreement can trigger a fresh lookup and a quoted clarification. An unresolved conflict leaves the invoice unpaid.
+- [Grok 4.7](https://docs.grok.com/developers/grok-4-7) runs four [role instructions](go-native/roles.json). Only local functions are offered, with hosted tools and response storage disabled. The analyst chooses a read at each turn and can inspect additional evidence after seeing the result. Each investigation has up to five reads and a typed report. The release transaction independently verifies all invoiced units.
+- [Jev](https://docs.typesafe.ai/models) gives focused judgments on recovered text, OCR corrections, source warnings and language about settlement or payment instructions. Straightforward inputs can skip both checks. The first Grok selection is blind to the scores. A disagreement about cancellation or a changed destination can send the analyst back to the original wording for a supporting quotation.
 - No request is sent to an email, banking, search or social service. An explicit Grok HTTP 429 permits one delayed retry per rejected request. The client waits at least 61 seconds and honors a longer valid `Retry-After` within the retry budget. A failed provider attempt is visible in the trace. A running inbox can retry that document once after 65 seconds.
 
 For a rate-limited account, prefix either live command with `GROK_MIN_INTERVAL_SECONDS=35`. The optional delay spaces the starts of requests to Grok. The default is 0 and the range is 0–60 seconds. Pacing cannot guarantee availability. Inspect the saved run after any failure before restarting the workflow. Replays still check the existing receipt.
@@ -145,26 +167,27 @@ For a rate-limited account, prefix either live command with `GROK_MIN_INTERVAL_S
 
 ```mermaid
 flowchart LR
-    I[Hashed source] --> E[Grok extraction]
-    I --> J[Jev source checks]
-    J -->|compare after first selection| R
-    J -->|challenge the recommendation| P
-    E -->|reread once| R[Inspect exact lines]
-    E --> V[Exception analyst]
-    R --> V
-    V -->|scoped read| S[(SQLite)]
-    V --> P[VP review]
-    P -->|one refresh budget| V
-    P --> C[Policy and version check]
+    I[Hashed source] --> E[Grok extractor]
+    E -->|citation or arithmetic feedback| E
+    E --> A[Grok exception analyst]
+    A -->|choose a read| T[Stock / order / receipts / source]
+    T -->|scoped result| A
+    A -->|typed report| V[Grok VP]
+    V -->|proposal| K[Grok critic]
+    I -->|selected cases| J[Jev]
+    J -->|source check| E
+    J -->|independent challenge| K
+    K -->|one targeted follow-up| A
+    K --> C[Local policy and SQLite version check]
     C -->|clear| M[Atomic mock receipt]
     C -->|unresolved| H[Reject and log the evidence]
 ```
 
 [LangGraph](agents/graph.py) controls the handoffs and feedback. Each role has [separate instructions](go-native/roles.json). Go checks the sequence and exact returned handoffs over a private pipe. Python binds its own tools in process. Neither requires a remote workflow service.
 
-The application retains the original digest. A failed JSON, text or PDF parse can invoke [label recovery](agents/layout.py). Grok proposes a label map. The host reads the values from the source and reparses the result. Duplicate totals, absent items and unresolved scans stay unpaid. An O-to-zero correction to a line amount requires matching quantity × unit price and the same supplier, invoice number and financial version.
+The application retains the original digest. For unfamiliar TXT and PDF layouts, Grok can supply the actual fields and line citations. The [shared verifier](agents/document.py) checks those spans and reconciles the quantities, unit prices, tax, freight and total. A failed check returns a specific discrepancy for one correction. JSON [label recovery](agents/layout.py) preserves the original values. Unresolved scans and conflicting amounts stay unpaid.
 
-The policy checks aggregate quantities per SKU, line totals, tax, shipping, due date, USD scope and revisions. At exactly $10,000 the standard review applies. Above that, an otherwise clear live case needs a second analyst lookup and an affirmative VP decision on the refreshed version. A stock discrepancy still blocks payment. The rules and scripted controls retain the policy flag without a live clearance.
+A VP hold keeps its original reason, even above the threshold. The policy checks aggregate quantities per SKU, line totals, tax, shipping, due date, USD scope and revisions. At exactly $10,000 the standard review applies. Above that, an otherwise clear live case needs a second analyst lookup and an affirmative VP decision on the refreshed version. A stock discrepancy still blocks payment. The rules and scripted controls retain the policy flag without a live clearance.
 
 ### Additional purchasing assumptions
 
@@ -177,6 +200,7 @@ The [shared ledger](go-native/ledger.sql) stores document versions, findings, de
 These checks use disposable ledgers, local rules and scripted provider responses to make failures reproducible without spending credits. The normal CLI and desk use Grok. The test doubles are available only by explicit request.
 
 ```sh
+python3 scripts/check_trace.py
 .venv/bin/python -B -m unittest discover -s tests -v
 ./review --simulate-agents --invoice_path data/invoices/invoice_1001.txt --review-only --db var/smoke.sqlite3
 (cd go-native && go vet ./... && go test -race ./...)

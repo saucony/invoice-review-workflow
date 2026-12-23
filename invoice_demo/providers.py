@@ -103,7 +103,7 @@ class Provider:
                 if endpoint == GROK:
                     sleep(max(0, self.next - monotonic()))
                     self.next = monotonic() + self.interval
-                with self.client.stream("POST", endpoint, json=body, timeout=50 if endpoint == GROK else 10,
+                with self.client.stream("POST", endpoint, json=body, timeout=90 if endpoint == GROK else 10,
                                         headers={"Authorization": "Bearer " + self.keys[endpoint]}) as response:
                     if response.status_code == 429 and attempt == 0 and endpoint == GROK:
                         header = response.headers.get("retry-after", "")
@@ -133,6 +133,28 @@ class Provider:
                     return result
         except (httpx.HTTPError, ValueError, TypeError) as exc:
             raise Unavailable("Provider unavailable or invalid response") from exc
+
+    def choose(self, instructions, messages, tools, retry=None):
+        """Let Grok select one local function and supply its arguments."""
+        body = dict(model=self.model, input=messages, instructions=instructions, store=False,
+                    parallel_tool_calls=False, max_output_tokens=2600, reasoning={"effort": "high"},
+                    tools=tools, tool_choice="required")
+        start = monotonic()
+        reply = self.request(GROK, body, retry)
+        stats = observation(start, reply)
+        calls = [i for i in reply["output"] if i["type"] not in ("reasoning", "message")]
+        if len(calls) != 1 or calls[0]["type"] != "function_call":
+            raise Unavailable("Expected one local evidence call")
+        item = calls[0]
+        chosen = next((t for t in tools if item["name"] == t["name"]), None)
+        cid = item["call_id"]
+        if not chosen or not re.fullmatch(r"[a-zA-Z0-9_-]{1,160}", cid):
+            raise Unavailable("Unknown evidence request")
+        args = json.loads(item["arguments"], object_pairs_hook=unique_reply)
+        from agents.document import check_shape
+        check_shape(args, chosen["parameters"])
+        stats.update(tool=item["name"], call_id=cid, result_id=cid)
+        return args, stats
 
     def grok(self, instructions, messages, *, tool=None, fields=None, retry=None):
         body = dict(model=self.model, input=messages, instructions=instructions, store=False,

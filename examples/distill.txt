@@ -1,0 +1,6 @@
+A message from Willow Equipment to Acme's payables desk
+We're sending invoice INV-9182 for the parts delivered on Tuesday.
+We supplied 2 units of WidgetA at USD 125.00 each.
+Please settle the full USD 250.00 by 2027-02-03.
+This copy replaces a misplaced printout. Please check whether it was already paid before processing.
+Our bank details remain unchanged.

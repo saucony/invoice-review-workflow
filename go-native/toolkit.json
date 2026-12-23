@@ -1,0 +1,229 @@
+{
+  "document": {
+    "type": "function",
+    "name": "extract_invoice",
+    "description": "Extract source fields and line-level citations from the document.",
+    "strict": true,
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "extract",
+            "hold"
+          ]
+        },
+        "vendor": {
+          "type": "string"
+        },
+        "vendor_line": {
+          "type": "integer"
+        },
+        "invoice_number": {
+          "type": "string"
+        },
+        "number_line": {
+          "type": "integer"
+        },
+        "due_date": {
+          "type": "string"
+        },
+        "due_line": {
+          "type": "integer"
+        },
+        "currency": {
+          "type": "string"
+        },
+        "purchase_order": {
+          "type": "string"
+        },
+        "lines": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "item": {
+                "type": "string"
+              },
+              "quantity": {
+                "type": "string"
+              },
+              "unit_price": {
+                "type": "string"
+              },
+              "line_amount": {
+                "type": "string"
+              },
+              "source_line": {
+                "type": "integer"
+              }
+            },
+            "additionalProperties": false,
+            "required": [
+              "item",
+              "quantity",
+              "unit_price",
+              "line_amount",
+              "source_line"
+            ]
+          }
+        },
+        "tax": {
+          "type": "string"
+        },
+        "shipping": {
+          "type": "string"
+        },
+        "total": {
+          "type": "string"
+        },
+        "total_line": {
+          "type": "integer"
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "action",
+        "vendor",
+        "vendor_line",
+        "invoice_number",
+        "number_line",
+        "due_date",
+        "due_line",
+        "currency",
+        "purchase_order",
+        "lines",
+        "tax",
+        "shipping",
+        "total",
+        "total_line",
+        "reason"
+      ]
+    }
+  },
+  "reads": [
+    {
+      "type": "function",
+      "name": "read_inventory",
+      "description": "Look up available units from SQLite for a product on this bill. Use all for every item.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "sku": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "sku"
+        ]
+      }
+    },
+    {
+      "type": "function",
+      "name": "read_purchase_order",
+      "description": "Inspect the order on file for this invoice, with optional delivery evidence.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "type": "string",
+            "enum": [
+              "terms",
+              "delivery",
+              "both"
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "scope"
+        ]
+      }
+    },
+    {
+      "type": "function",
+      "name": "read_receipts",
+      "description": "Check prior receipts or competing versions for this invoice. Supply its invoice number.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "invoice_number": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "invoice_number"
+        ]
+      }
+    },
+    {
+      "type": "function",
+      "name": "read_source",
+      "description": "Inspect a numbered passage from the original source. Lines are inclusive and one-based.",
+      "strict": true,
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "start_line": {
+            "type": "integer"
+          },
+          "end_line": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "start_line",
+          "end_line"
+        ]
+      }
+    }
+  ],
+  "critic": {
+    "type": "function",
+    "name": "critique_decision",
+    "description": "Critique the proposal and specify the evidence required to resolve any challenge.",
+    "strict": true,
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "verdict": {
+          "type": "string",
+          "enum": [
+            "concur",
+            "recheck",
+            "hold"
+          ]
+        },
+        "focus": {
+          "type": "string",
+          "enum": [
+            "inventory",
+            "order",
+            "receipts",
+            "source",
+            "none"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "verdict",
+        "focus",
+        "reason"
+      ]
+    }
+  }
+}

@@ -22,14 +22,14 @@ func TestAgentEvidenceAndReplays(t *testing.T) {
 	var prev *string
 	post := func(_ context.Context, p map[string]any) (grokResponse, error) {
 		count++
-		if p["store"] != false || p["parallel_tool_calls"] != false || len(p["tools"].([]any)) != 1 {
+		if p["store"] != false || p["parallel_tool_calls"] != false || len(p["tools"].([]any)) < 1 {
 			t.Fatal("unexpected provider access")
 		}
 		tool, ok := p["tools"].([]any)[0].(map[string]any)
 		if !ok || tool["type"] != "function" {
 			t.Fatal("a hosted tool was offered to the provider")
 		}
-		choice, ok := p["tool_choice"].(map[string]string)
+		choice, ok := scriptedChoice(p)
 		if !ok {
 			var r grokResponse
 			if !strings.Contains(string(mustJSON(p["input"])), "report_findings") && len(p["input"].([]any)) == 3 {
@@ -48,7 +48,10 @@ func TestAgentEvidenceAndReplays(t *testing.T) {
 				line = 99
 			}
 			args = fmt.Sprintf(`{"action":"accept","reason":"fields match","vendor_line":3,"due_line":6,"total_line":%d}`, line)
+		case "critique_decision":
+			args = supportProposal
 		case "read_inventory":
+			args = `{"sku":"all"}`
 			reads++
 		case "report_findings":
 			input := p["input"].([]any)
@@ -187,3 +190,21 @@ func TestPrivateFileErrorsAreRedacted(t *testing.T) {
 		t.Fatal("accepted a linked file")
 	}
 }
+
+// Test transport for the new analyst menu. Requests are still validated by the host.
+func scriptedChoice(p map[string]any) (map[string]string, bool) {
+	if p["tool_choice"] != "required" {
+		choice, ok := p["tool_choice"].(map[string]string)
+		return choice, ok
+	}
+	tools := p["tools"].([]any)
+	name := tools[0].(map[string]any)["name"].(string)
+	for _, item := range tools {
+		if item.(map[string]any)["name"] == "report_findings" {
+			name = "report_findings"
+		}
+	}
+	return map[string]string{"name": name}, true
+}
+
+const supportProposal = `{"verdict":"concur","reason":"The proposal follows the evidence","focus":"none"}`

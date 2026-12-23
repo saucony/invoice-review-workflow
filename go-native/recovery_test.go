@@ -28,13 +28,16 @@ func TestVPRefreshAndMidReviewStockChange(t *testing.T) {
 	a := agentRun{db: db, mu: &sync.Mutex{}, doc: importFixture(t, db, "invoice_1001.txt"), model: "grok-test"}
 	a.post = func(ctx context.Context, p map[string]any) (grokResponse, error) {
 		n++
-		if choice, ok := p["tool_choice"].(map[string]string); ok {
+		if choice, ok := scriptedChoice(p); ok {
 			name := choice["name"]
 			args := "{}"
 			switch name {
 			case "select_fields":
 				args = `{"action":"accept","vendor_line":3,"total_line":14,"due_line":6,"reason":"Verified"}`
+			case "critique_decision":
+				args = supportProposal
 			case "read_inventory":
+				args = `{"sku":"all"}`
 				reads++
 				if reads == 2 && !strings.Contains(string(mustJSON(p["input"])), "Refresh WidgetB") {
 					t.Fatal("analyst never received VP question")

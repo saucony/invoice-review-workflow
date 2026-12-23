@@ -1,8 +1,14 @@
 # What the prototype proves
 
-The live trials and benchmarks used synthetic invoices on one Apple silicon Mac on December 22, 2026. [Measurements](measurements.json) includes both batch orders, OCR outputs, Jev probes and per-run tool summaries. The original [case brief](../issuer/README.md) describes a fictional business. No reduction in operating costs, processing delays or real-world error rates was measured.
+## Live agent evidence
 
-The linked measurement file describes earlier builds. Since those runs the system has added automatic arrivals, a second Jev check at approval, recovery for unrecognized labels and automatic rejection of unresolved business conflicts. A previously saved hold stays in the ledger with its original status. The paired rules and simulation outcomes are separate from current live behavior.
+The [replacement invoice](../examples/distill.txt) arrived as prose. In the [recorded Python review](traces/python-9182.json), Grok extracted the fields with source references, checked WidgetA, searched for a prior payment, reread the email and looked for both order and delivery records. The analyst cleared the invoice, the VP approved it and the critic concurred. SQLite issued one $250 mock receipt. Run `python3 scripts/check_trace.py` from the repository root to check the source digest, eight request and result pairs, handoffs and receipt.
+
+The [Go review](traces/go-9183.json) shows why a clear analyst report and an approved payment are separate states. For the [$10,800 equipment order](../examples/equipment.json), the VP asked for a fresh quantity and price check. The critic concurred. The second report confirmed the total and stock using three new reads. The checker follows the question into the referral and verifies all twelve call pairs. The ten-minute review window expired during the final approval, leaving the invoice on hold with no receipt. The Go host now allows fifteen minutes for live review.
+
+The [Python](../tests/test_autonomy.py) and [Go](../go-native/autonomy_test.go) tests exercise a different path with controlled model responses. A critic challenges a proposed approval, the analyst looks up a prior receipt and the VP revises the recommendation. Both hosts preserve a specific VP objection when the amount also exceeds $10,000. Additional tests exercise extraction after arithmetic feedback, invented amounts and a Jev disagreement that changes what evidence the analyst must read.
+
+The [measurements](measurements.json) below cover earlier builds on one Apple silicon Mac with synthetic invoices. They preserve the original batch orders, OCR results, Jev probes and tool records. The [business scenario](../issuer/README.md) is fictional.
 
 ## Inspect one decision
 
@@ -17,18 +23,19 @@ A reviewer can use **/** to focus search, **Esc** to clear, and the down arrow t
 
 | Role | Evidence and operation | Limit |
 | --- | --- | --- |
-| Extractor | Reads the numbered source, selects supporting lines, asks to reread or proposes a correction | One targeted retry. Only an independently corroborated glyph repair can alter a working line. |
-| Exception analyst | Requests scoped inventory from SQLite and submits a typed report | Missing SKUs, inadequate stock and unsupported values remain visible. No inventory changes. |
+| Extractor | Extracts unfamiliar text with field citations or checks a parser candidate against the source | One targeted retry. Only an independently corroborated glyph repair can alter a working line. |
+| Exception analyst | Chooses scoped inventory, order, receipt and source reads and submits a typed report | Missing SKUs, inadequate stock and unsupported values remain visible. No inventory changes. |
 | VP | Reads a validation snapshot and gives a recommendation or requests a refresh | A bounded challenge can return to validation. The local policy can still block the result. |
+| Critic | Checks the VP proposal against the analyst’s evidence and can request a specific follow-up | Cannot approve a payment or override an outstanding objection. |
 | Payment | Checks the version, approval, disputed copies and current evidence in SQLite | A unique business key prevents a second receipt even when filenames and source hashes differ. |
 
 The [graph](../agents/graph.py) owns routing. The hosts own tools and payment. Separate role instructions and handoffs keep the invoice body out of the approval prompt. The [Go host](../go-native/graph.go) starts a restricted Python graph worker and checks its requests. The [Python host](../invoice_demo/agents.py) runs the graph in process with its own tools, parser, database code and HTTP service. Python reads shared asset and schema files under `go-native/` and needs no Go executable. Go's rules batch needs no model or graph worker.
 
 The graph runs one review at a time per job. SQLite stores the evidence, approval and receipt. A direct command records an interrupted review and stops. The [inbox](operations.md#automatic-review) can retry a provider interruption once after 65 seconds. It runs a new review against current evidence and never resumes an old payment instruction.
 
-## Live checks
+## Earlier live checks
 
-The final comparison used 30 synthetic cases per host. Python and Go agreed on the disposition of every pair. The 60 retained results include six new mock payments on separate ledgers, ten receipt reuses and 44 rejections. Interrupted attempts are excluded. The individual and grouped requests used different configurations.
+The earlier comparison used 30 synthetic cases per host. Python and Go agreed on the disposition of every pair. The 60 retained results include six new mock payments on separate ledgers, ten receipt reuses and 44 rejections. Interrupted attempts are excluded. The individual and grouped requests used different configurations.
 
 | How the case ran | Retained decisions | What the result shows |
 | --- | ---: | --- |
@@ -90,7 +97,7 @@ Eight metered synthetic reviews used [Grok 4.7](https://docs.grok.com/developers
 | 1004 JSON, Go | Stock passed. Competing totals of $1,890 and $5,940 stopped payment. |
 | 1011 PDF, Python HTTP | The live endpoint completed the review and recorded one $3,000 receipt. |
 | 1012 text, Go with Jev | One extraction call proposed the corroborated correction. One $9,975 receipt. |
-| 1012 PDF, Go without Jev | The extractor requested a reread and corrected the line. A repeated HTTP 429 during approval led to a saved hold and nonzero CLI exit. |
+| 1012 PDF, Go without Jev | The host requested confirmation of Grok’s proposed correction. A repeated HTTP 429 during approval led to a saved hold and nonzero CLI exit. |
 | Same PDF, paced retry | A separate run spaced requests by 35 seconds and recorded a 61-second backoff. The analyst and VP cleared the amended invoice. SQLite returned the existing text receipt. |
 
 Those earlier builds batched the source questions in one request. In three separate probes, Jev 1.14.0 scored payment pressure at 0.92 on the urgent wire request and 0.02 on each comparison file. Requests took 138, 100 and 98 ms. A pressure score of at least 0.70 or total support below 0.80 can add a hold. A repair score of at least 0.95 can save a reread only when Grok chooses the same repair and local checks agree. These cutoffs are working assumptions. The sample is too small to estimate accuracy or cost savings. The TXT and PDF cases are different inputs.
@@ -131,7 +138,7 @@ Both INV-1012 formats account for the difference. Independent arithmetic permits
 
 ## Release checks and benchmark environment
 
-On December 23, a clean export passed 17 Go tests under the race detector, Go vet, 29 Python tests, cross-runtime proofs in both directions with provider access disabled, both local HTTP services and the six-field OCR comparison. The [verification commands](../README.md#verify) also cover intake from files and SQLite, including cancellation while a review is running. The original 20 inputs yielded identical financial versions across hosts, five distinct receipts and no unconsumed approvals. Four simultaneous reviews on a new ledger, two per host, produced one $5,000 receipt and three reuses. In a separate test, reducing the received quantity from seven to four after approval blocked payment. Reinstating the delivery and running a fresh review issued one receipt. The PDF replay reused it.
+The four-role build passed 19 Go tests under the race detector and 35 Python tests. A prior clean export also passed Go vet, cross-runtime proofs in both directions with provider access disabled, both local HTTP services and the six-field OCR comparison. The [verification commands](../README.md#verify) also cover intake from files and SQLite, including cancellation while a review is running. The original 20 inputs yielded identical financial versions across hosts, five distinct receipts and no unconsumed approvals. Four simultaneous reviews on a new ledger, two per host, produced one $5,000 receipt and three reuses. In a separate test, reducing the received quantity from seven to four after approval blocked payment. Reinstating the delivery and running a fresh review issued one receipt. The PDF replay reused it.
 
 The measured builds used Go 1.27.5 with SQLite 3.55.0 and CPython 3.13.11 with SQLite 3.51.2. Go 1.25.0 also passed a separate build and cross-runtime receipt smoke test. The [hash lock](../requirements.lock) includes LangGraph 1.3.3, langchain-core 1.9.5 and HTTPX 0.29.0. The resolver used a seven-day release-age cutoff for Python packages. Newer same-week builds were intentionally excluded.
 

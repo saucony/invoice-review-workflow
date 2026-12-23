@@ -1,5 +1,4 @@
 """Python capability host for the shared LangGraph. No Go runtime is required."""
-from collections import Counter
 from dataclasses import asdict, replace
 import json
 from pathlib import Path
@@ -8,12 +7,14 @@ import subprocess
 from time import monotonic
 from uuid import uuid4
 
-from .contracts import Finding, ParseError, cents, date_text, sku
+from agents.document import TOOLKIT, reconstruct
+from .contracts import Finding, ParseError, cents, date_text
+from .investigation import SEMANTIC, investigate
 from .fixtures import fixtures, verified
-from .ingest import read_document, LINE_PATTERNS, parse, parse_text, source_text
+from .ingest import read_document, LINE_PATTERNS, parse, parse_text, run_local, source_text
 from .providers import ROLES, JEV, Unavailable, prompt, schema
 from .store import business_key, payment_version, now
-from .validation import validate, VP_REVIEW_THRESHOLD_CENTS
+from .validation import VP_REVIEW_THRESHOLD_CENTS
 from .workflow import Document, DraftDecision, Workflow
 
 
@@ -64,7 +65,9 @@ class AgentRun:
         self.counter = None
         self.refreshed = False
         self.failed = False
-        self.deadline = monotonic() + 420
+        self.recovered = None
+        self.referral = None
+        self.deadline = monotonic() + 900
 
     def log(self, stage, event, detail):
         with self.store.atomic():
@@ -91,15 +94,32 @@ class AgentRun:
             self.calls.add(stats["call_id"])
         return answer, stats
 
+    def choose(self, instructions, messages, tools):
+        if monotonic() > self.deadline:
+            raise Unavailable("Review deadline reached")
+        answer, call = self.provider.choose(instructions, messages, tools,
+            retry=lambda delay: self.log("workflow", "rate_limited", {"wait_seconds": delay}))
+        if call["call_id"] in self.calls:
+            raise Unavailable("Repeated provider call")
+        self.calls.add(call["call_id"])
+        return answer, call
+
     def extract(self, previous=None):
         inv = self.doc.invoice
         fix = repair_candidate(self.text, inv)
         rows = self.text.split("\n")
-        if not previous and self.provider and JEV in self.provider.keys:
+        if (not previous and self.provider and JEV in self.provider.keys
+                and (fix or self.recovered or inv.source_warnings or SEMANTIC.search(self.original))):
             self.signals = self.provider.screen(self.text, inv, fix)
             self.log("screening", "semantic_checks", self.signals)
         state = {"source": [f"{n} | {line}" for n, line in enumerate(rows, 1)], "candidate": asdict(inv),
                  "allowed_change": fix}
+        if self.recovered and not previous:
+            self.extraction = self.recovered
+            if self.signals.get("total_supported", 1) < .8:
+                self.extraction = dict(self.recovered, status="repair",
+                                       reason="Recheck the total on the original line after the independent objection.")
+            return self.extraction
         if previous:
             state.update(screen=self.signals, feedback=previous["reason"], previous_selection=previous["selection"], last_attempt=True)
         spec = schema(action=["accept", "correct", "inspect", "hold"], vendor_line="integer",
@@ -112,7 +132,10 @@ class AgentRun:
             status = "hold"
         elif action == "inspect":
             feedback = "Inspect the numbered source. " + reason
-        elif self.provider and not grounded(rows, sel, inv):
+        elif self.recovered and any(sel[k] != self.recovered["selection"][k]
+                                    for k in ("vendor_line", "due_line", "total_line")):
+            feedback = "The second reading changed the source references."
+        elif self.provider and not (self.recovered or grounded(rows, sel, inv)):
             feedback = "Re-read and cite the vendor, payable total and due date, or hold."
         elif not previous and self.signals.get("total_supported", 1) < .8:
             feedback = "The independent total check disagrees. Inspect the final amount, excluding tax and subtotals as separate candidates."
@@ -146,40 +169,12 @@ class AgentRun:
             if self.refreshed:
                 raise Unavailable("Revalidation budget exhausted")
             self.refreshed = True
-        state = {"extraction": self.extraction, "previous_conflict": feedback}
-        if self.challenge:
-            state.update(source=self.text, independent_check=self.counter)
-        messages = prompt(state)
-        _, call = self.model("validate", messages, schema(), tool="read_inventory")
-        inv = self.doc.invoice
-        requested = Counter()
-        for line in inv.lines:
-            requested[sku(line.name)] += line.quantity
-        stock = self.store.inventory_for(set(requested))
-        extra = []
-        if self.extraction["status"] == "hold":
-            extra.append(Finding("extraction_hold", self.extraction["reason"], "review"))
-        if self.signals.get("payment_pressure", 0) >= .7:
-            extra.append(Finding("payment_pressure", "Independently verify payment instructions", "review"))
-        if not self.total_rechecked and self.signals.get("total_supported", 1) < .8:
-            extra.append(Finding("total_evidence", "Check the payable amount against the source", "review"))
-        purchase, commercial = self.store.purchasing(inv)
-        findings = validate(inv, stock) + commercial + extra
-        evidence = {"purchase": purchase, "version": payment_version(inv), "findings": [asdict(f) for f in findings],
-                    "stock": [dict(sku=k, requested=requested[k], available=stock.get(k)) for k in sorted(requested)]}
-        self.log("validation", "read_inventory", dict(call, evidence=evidence))
-        required = "reject" if any(f.level == "block" for f in findings) else ("hold" if findings else "clear")
-        spec = dict(status=["clear", "hold", "reject"], reason="string")
-        instructions = ROLES["validate"]
-        if self.challenge:
-            spec.update(resolution=["dismissed", "unresolved"], quote="string")
-            instructions += " " + ROLES["challenge"]
-        answer, stats = self.model("validate", messages + readback(call, evidence),
-                                   schema(**spec), tool="report_findings", instructions=instructions,
-                                   local={"status": required, "reason": findings[0].detail if findings else "Stock and amounts reconcile."})
+        answer, stats, call, evidence, findings, extra, observations = investigate(self, feedback)
         if self.challenge:
             dismissed = (answer["resolution"] == "dismissed" and answer["status"] == "clear"
-                         and answer["quote"].strip() in self.text)
+                         and answer["quote"].strip() in self.original
+                         and re.search(r"(?i)unchanged|no change|same|original|duplicate|copy|another|different invoice|remains payable",
+                                       answer["quote"]) is not None)
             if not dismissed:
                 extra.extend(self.challenge)
                 findings.extend(self.challenge)
@@ -194,7 +189,7 @@ class AgentRun:
             extra.append(Finding("analyst_hold", answer["reason"] if not self.extra else "Verify the earlier exception", "review"))
             evidence["findings"].append(asdict(extra[-1]))
         self.extra = extra
-        report = dict(stats, **evidence, **answer, source_call=self.extraction["call_id"], lookup_id=call["call_id"])
+        report = dict(stats, **evidence, **answer, observations=observations, source_call=self.extraction["call_id"], lookup_id=call["call_id"])
         self.log("validation", "report_findings", report)
         return report
 
@@ -203,8 +198,9 @@ class AgentRun:
         if report["version"] != payment_version(inv) or report["source_call"] != self.extraction["call_id"]:
             raise Unavailable("Unbound report")
         # Each model sees its own evidence. Compare after the initial VP decision.
-        if self.counter is None and self.provider and JEV in self.provider.keys:
-            self.counter = self.provider.countercheck(self.text, inv)
+        if (self.counter is None and self.provider and JEV in self.provider.keys
+                and (SEMANTIC.search(self.original) or self.extraction["status"] == "hold")):
+            self.counter = self.provider.countercheck(self.original, inv)
             self.log("approval", "source_challenge", dict(self.counter, version=report["version"]))
         messages = prompt({"task": "Read the bounded validation snapshot."})
         _, call = self.model("approve", messages, schema(), tool="get_validation_snapshot")
@@ -218,6 +214,8 @@ class AgentRun:
         snapshot = dict(report=report, amount_cents=inv.total_cents, currency=inv.currency, policy=policy,
                         vp_limit_cents=VP_REVIEW_THRESHOLD_CENTS, refreshed=self.refreshed,
                         other_versions=[v["invoice"]["total_cents"] for v in alternatives[:4]])
+        if self.referral:
+            snapshot["prior_challenge"] = self.referral
         choices = ["approve", "hold"]
         instructions = ROLES["approve"]
         if not self.refreshed:
@@ -232,6 +230,24 @@ class AgentRun:
             if key in stats:
                 call[key] += stats[key]
         self.log("approval", "get_validation_snapshot", dict(call, evidence=snapshot, decision=decision))
+        self.snapshot, self.vp_call = snapshot, call["call_id"]
+        return decision
+
+    def critique(self, decision):
+        if not self.provider:
+            return decision
+        snapshot = self.snapshot
+        report, policy = snapshot["report"], snapshot["policy"]
+        inv = self.doc.invoice
+        blocked = report["findings"] or policy or report["status"] != "clear"
+        first = dict(decision)
+        review, stats = self.choose(ROLES["critic"], prompt({
+            "proposal": first, "snapshot": snapshot, "independent_check": self.counter,
+            "can_refresh": not self.refreshed}), [TOOLKIT["critic"]])
+        if not review["reason"].strip():
+            raise Unavailable("Missing critique")
+        self.log("approval", "critique_decision", dict(stats, **review, proposal=first,
+                 vp_call=self.vp_call, report_call=report["call_id"], version=report["version"]))
         if self.counter and not self.challenge:
             for key, code, detail in [
                 ("cancelled", "settlement_conflict", "The source appears to withdraw this bill or say it is already settled."),
@@ -246,13 +262,26 @@ class AgentRun:
                     decision = dict(recommendation="hold" if self.refreshed else "recheck",
                                     reason=self.challenge[0].detail + " Compare the original notes.")
                     self.log("approval", "challenge_routed", decision)
-        if self.provider and high and not self.refreshed and policy == ["vp_review"] and not report["findings"] and report["status"] == "clear":
-            decision = dict(recommendation="recheck", reason="Above $10,000. Recompute the total and recheck stock and any order terms.")
-            self.log("approval", "vp_scrutiny", dict(decision, version=report["version"], amount_cents=inv.total_cents))
-        if decision["recommendation"] == "recheck":
+        high = policy == ["vp_review"] and not report["findings"] and report["status"] == "clear"
+        # Preserve an explicit hold, even if a threshold would otherwise trigger a refresh.
+        if first["recommendation"] == "hold":
+            return first
+        if review["verdict"] == "hold":
+            return dict(recommendation="hold", reason=review["reason"])
+        if not self.refreshed and (high or review["verdict"] == "recheck" or decision["recommendation"] == "recheck"):
+            reasons = [decision["reason"]]
+            if review["verdict"] == "recheck":
+                reasons.append(review["reason"])
+            if high:
+                reasons.append("Recompute the high-value total and confirm stock and order terms.")
+                self.log("approval", "vp_scrutiny", dict(version=report["version"], amount_cents=inv.total_cents))
+            self.referral = {"proposal": first, "critic": review, "previous_report_id": report["call_id"]}
+            decision = dict(recommendation="recheck", reason=" ".join(reasons))
             self.log("approval", "analyst_requested", decision)
+        elif review["verdict"] == "recheck":
+            return dict(recommendation="hold", reason=review["reason"])
         elif decision["recommendation"] == "approve" and blocked:
-            revised, metrics = self.model("approve", prompt({"initial": decision, "snapshot": snapshot}),
+            revised, metrics = self.model("approve", prompt({"initial": decision, "snapshot": snapshot, "critic": review}),
                                           schema(recommendation=["approve", "hold"], reason="string"),
                                           instructions="Reconsider. Any policy flag or unresolved finding requires hold.")
             self.log("approval", "grok_reconsideration", dict(revised, **metrics))
@@ -268,13 +297,30 @@ class AgentRun:
             return self.check(None if op == "validate" else data)
         if op == "approve":
             return self.approve(data)
+        if op == "critique":
+            return self.critique(data)
         raise Unavailable("Invalid graph transition")
 
     def recover(self, path, scanned):
         from agents.layout import relabel
-        if JEV in self.provider.keys:
-            signals = self.provider.layout_check(self.text)
-            self.log("screening", "layout_check", signals)
+        if path.suffix.lower() in (".txt", ".pdf"):
+            request = {"source": [f"{i} | {s}" for i, s in enumerate(self.original.split("\n"), 1)]}
+            for attempt in range(2):
+                fields, call = self.choose(ROLES["document"], prompt(request), [TOOLKIT["document"]])
+                try:
+                    inv = reconstruct(self.original, fields, scanned)
+                except (ParseError, ValueError) as error:
+                    request.update(previous=fields, feedback=str(error))
+                    self.log("extraction", "extract_invoice", dict(call, status="hold" if attempt or fields["action"] == "hold" else "repair",
+                             reason=str(error), fields=fields, sha256=self.doc.digest))
+                    if fields["action"] == "hold" or attempt:
+                        return None, fields["reason"] if fields["action"] == "hold" else str(error)
+                    continue
+                citations = {k: fields[k] for k in ("vendor_line", "total_line", "due_line", "reason")}
+                self.recovered = dict(call, selection=dict(action="accept", **citations), status="verified",
+                    reason=fields["reason"], invoice=asdict(inv), version=payment_version(inv), sha256=self.doc.digest)
+                self.log("extraction", "extract_invoice", dict(self.recovered, fields=fields))
+                return inv, fields["reason"]
         answer, stats = self.model("layout", prompt({"source": self.text, "parse_error": self.doc.error}),
                                    schema(action=["map", "unresolved"], labels="string", reason="string"),
                                    tool="map_layout")
@@ -301,7 +347,11 @@ class AgentRun:
         try:
             raw, digest = verified(path) if pinned else read_document(path)
             self.text, scanned = source_text(path, raw)
+            self.original = self.text
             inv = parse(path, raw)
+            if (self.provider and not pinned and path.suffix.lower() in {".txt", ".pdf"}
+                    and not (inv.vendor and inv.number and inv.due_date and inv.lines)):
+                raise ParseError("Incomplete text fields. Extract directly from the source")
         except (ParseError, OSError, UnicodeError, subprocess.SubprocessError) as exc:
             reason = str(exc) if isinstance(exc, ParseError) else "Cannot read the requested invoice"
             self.doc = Document(run_id or uuid4().hex, path.name, locals().get("digest", ""), None, reason)
@@ -311,6 +361,8 @@ class AgentRun:
             if (self.provider and not pinned and path.suffix.lower() in {".json", ".txt", ".pdf"}
                     and getattr(self, "text", "") and len(self.text.encode()) <= 16000):
                 try:
+                    if path.suffix.lower() == ".pdf" and not scanned:
+                        scanned = len(run_local(["pdfimages", "-list", "-"], raw).splitlines()) > 2
                     inv, detail = self.recover(path, scanned)
                     if not inv:
                         self.doc = replace(self.doc, error=f"{reason} {detail}")

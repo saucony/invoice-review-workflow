@@ -80,9 +80,13 @@ def approve(state: State) -> State:
     return {"decision": invoke("approve", state["validation"])}
 
 
+def critique(state: State) -> State:
+    return {"decision": invoke("critique", state["decision"])}
+
+
 def workflow():
     graph = StateGraph(State)
-    for node in (extract, repair, validate, recheck, approve, refresh):
+    for node in (extract, repair, validate, recheck, approve, critique, refresh):
         graph.add_node(node)
     graph.add_edge(START, "extract")
     graph.add_conditional_edges("extract", lambda s: "repair" if s["extraction"]["status"] == "repair" else "validate",
@@ -91,14 +95,15 @@ def workflow():
     graph.add_conditional_edges("validate", lambda s: "recheck" if s["validation"]["status"] == "recheck" else "approve",
                                 ["recheck", "approve"])
     graph.add_edge("recheck", "approve")
-    graph.add_conditional_edges("approve", lambda s: "refresh" if s["decision"]["recommendation"] == "recheck" else END,
+    graph.add_edge("approve", "critique")
+    graph.add_conditional_edges("critique", lambda s: "refresh" if s["decision"]["recommendation"] == "recheck" else END,
                                 ["refresh", END])
     graph.add_edge("refresh", "approve")
     return graph.compile()
 
 
 def dispatch():
-    return workflow().invoke({}, {"recursion_limit": 9})
+    return workflow().invoke({}, {"recursion_limit": 12})
 
 
 if __name__ == "__main__":

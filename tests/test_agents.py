@@ -23,15 +23,25 @@ class Scripted(Provider):
         self.model = "local-stub"
         self.body = []
         self.action = action
+        self.calls = []
 
     def request(self, endpoint, body, retry=None):
         self.body.append(body)
         reply = {"model": self.model, "status": "completed", "output": []}
         if "tools" in body:
-            name = body["tool_choice"]["name"]
+            if body["tool_choice"] == "required":
+                menu = [t["name"] for t in body["tools"]]
+                name = "report_findings" if "report_findings" in menu else menu[0]
+            else:
+                name = body["tool_choice"]["name"]
+            self.calls.append(name)
             args = {}
             if name == "select_fields":
                 args = dict(action="accept", vendor_line=3, total_line=14, due_line=6, reason="Source lines match")
+            elif name == "read_inventory":
+                args = dict(sku="all")
+            elif name == "critique_decision":
+                args = dict(verdict="concur", focus="none", reason="Supported by the report")
             elif name == "report_findings":
                 args = dict(status="clear", reason="Within stock")
             if self.action == "badtool":
@@ -56,9 +66,11 @@ class Agents(unittest.TestCase):
         fake = Scripted("refresh")
         row = AgentRun(self.store, fake).run(SAMPLES / "invoice_1001.txt")
         self.assertEqual(row["status"], "paid")
-        calls = [p["tool_choice"]["name"] for p in fake.body if "tool_choice" in p]
-        self.assertEqual(calls, ["select_fields", "read_inventory", "report_findings", "get_validation_snapshot",
-                                 "read_inventory", "report_findings", "get_validation_snapshot"])
+        calls = fake.calls
+        self.assertEqual({t["name"] for t in fake.body[1]["tools"]},
+                         {"read_inventory", "read_receipts", "read_source", "read_purchase_order"})
+        self.assertEqual(calls, ["select_fields", "read_inventory", "report_findings", "get_validation_snapshot", "critique_decision",
+                                 "read_inventory", "report_findings", "get_validation_snapshot", "critique_decision"])
         for request in fake.body:
             self.assertTrue(all(t["type"] == "function" for t in request.get("tools", [])))
             self.assertFalse(request["store"])
@@ -205,7 +217,7 @@ class IntakeAgentTests(unittest.TestCase):
                     args = dict(action="map", labels=json.dumps(mapping),reason="The extra label is metadata")
                 elif call.get("name") == "select_fields":
                     args = dict(action="accept",vendor_line=1,total_line=1,due_line=1,reason="Exact fields")
-                elif call.get("name") == "report_findings" and "resolution" in body["tools"][0]["parameters"]["properties"]:
+                elif call.get("name") == "report_findings" and "resolution" in body["tools"][-1]["parameters"]["properties"]:
                     args = dict(status="clear",resolution=dispute,quote=quote,reason="Inspected the original notes")
                 if args:
                     call["arguments"] = json.dumps(args)
@@ -220,7 +232,7 @@ class IntakeAgentTests(unittest.TestCase):
         path.write_text(json.dumps(data))
         row=AgentRun(self.store,fake).run(path)
         trace=self.store.trace(row["run_id"])
-        first=next((p for p in fake.body if p.get("tool_choice",{}).get("name")=="select_fields"),None)
+        first=next((p for p in fake.body if p.get("tool_choice")=={"type":"function","name":"select_fields"}),None)
         if first:
             self.assertNotIn("total_supported",json.dumps(first["input"]))
         return row, [e["event"] for e in trace]
@@ -232,7 +244,7 @@ class IntakeAgentTests(unittest.TestCase):
         self.assertEqual(row["invoice"]["total_cents"],25000)
         row,events=self.review(8401,250,mapping={"balance_due":"total"})
         self.assertIsNone(row["receipt"])
-        self.assertIn("layout_check",events)
+        self.assertNotIn("layout_check",events)
         self.assertNotIn("read_inventory",events)
 
     def test_threshold_extra_read_and_single_receipt(self):
@@ -255,7 +267,7 @@ class IntakeAgentTests(unittest.TestCase):
         self.assertEqual(self.store.db.execute("SELECT count(*) FROM payments").fetchone()[0],1)
 
     def test_reconciled_total_does_not_keep_the_original_objection(self):
-        row,events=self.review(8406,250,confidence=.15)
+        row,events=self.review(8406,250,"Bank details unchanged.",confidence=.15)
         self.assertEqual(row["status"],"paid",row["findings"])
         self.assertEqual(events.count("select_fields"),2)
         self.assertIn("total_rechecked",events)

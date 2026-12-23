@@ -24,9 +24,10 @@ SELECT json_object('schema','invoice-evidence-v1','run_id',a.run_id,'time',a.rec
  'calls',json((SELECT json_group_array(json_object('tool',json_extract(detail,'$.tool'),
      'id',json_extract(detail,'$.call_id'),'result',json_extract(detail,'$.result_id'),
      'extraction_id',json_extract(detail,'$.source_call'),'inventory_id',json_extract(detail,'$.lookup_id'),
-     'report_id',json_extract(vp_report,'$.call_id'),
+     'report_id',coalesce(json_extract(vp_report,'$.call_id'), json_extract(detail,'$.report_call')),
+     'vp_id',json_extract(detail,'$.vp_call'),
      'version',coalesce(json_extract(detail,'$.version'),json_extract(vp_report,'$.version'),json_extract(detail,'$.evidence.version')),
-     'decision',coalesce(json_extract(detail,'$.decision.recommendation'),json_extract(detail,'$.status'))))
+     'decision',coalesce(json_extract(detail,'$.decision.recommendation'),json_extract(detail,'$.status'),json_extract(detail,'$.verdict'))))
      FROM (
         -- Earlier Go builds saved the VP snapshot on the proposal. Read it
         -- only if the recorded request and result match this exact tool call.
@@ -37,6 +38,7 @@ SELECT json_object('schema','invoice-evidence-v1','run_id',a.run_id,'time',a.rec
              AND json_extract(p.detail,'$.lookup.requested_call_id')=json_extract(x.detail,'$.call_id')
              AND json_extract(p.detail,'$.lookup.returned_call_id')=json_extract(x.detail,'$.result_id')
             ORDER BY p.id DESC LIMIT 1)) END AS vp_report
-        FROM audit x WHERE x.run_id=a.run_id AND json_type(x.detail,'$.call_id')='text' ORDER BY x.id))),
+        FROM audit x WHERE x.run_id=a.run_id AND json_type(x.detail,'$.call_id')='text'
+        AND json_type(x.detail,'$.tool')='text' ORDER BY x.id))),
  'delays',(SELECT count(*) FROM audit WHERE run_id=a.run_id AND event='rate_limited'))
 FROM attempts a ORDER BY a.id DESC;

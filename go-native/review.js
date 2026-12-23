@@ -104,11 +104,16 @@ if (form) {
     challenge_routed: 'Rechecking a disagreement against the original…',
     semantic_checks: 'Jev checks received. Reviewing source lines…',
     select_fields: 'Extraction recorded. Checking evidence…',
+    extract_invoice: 'Source fields extracted. Checking supporting evidence…',
+    read_source: 'Analyst read the original document…',
+    read_receipts: 'Analyst checked receipt history…',
+    read_purchase_order: 'Analyst inspected purchasing records…',
+    critique_decision: 'Independent critique received…',
     read_inventory: 'Inventory returned. Assessing exceptions…',
     report_findings: 'Findings recorded. Reviewing approval policy…',
-    analyst_requested: 'VP requested a fresh inventory check…',
+    analyst_requested: 'Following up on the review question…',
     rate_limited: 'Provider rate limit. Waiting before one retry…',
-    get_validation_snapshot: 'VP review recorded. Applying local checks…'
+    get_validation_snapshot: 'Checking the VP recommendation…'
   }
   async function progress() {
     if (!form.dataset.busy) return
@@ -243,14 +248,14 @@ if (lab) {
     const trail = document.querySelector('#trail')
     if (trail && saved.calls.length) {
       const ids = new Set()
-      let fields, lookup, report
+      let fields, lookup, report, vp
       let verified = true
       let links = 0
       for (const call of saved.calls) {
         if (!call.id || call.id !== call.result || ids.has(call.id) ||
             !saved.version || call.version !== saved.version) verified = false
         ids.add(call.id)
-        if (call.tool === 'select_fields') fields = call.id
+        if (call.tool === 'select_fields' || call.tool === 'extract_invoice') fields = call.id
         if (call.tool === 'read_inventory') lookup = call.id
         if (call.tool === 'report_findings') {
           if (!fields || !lookup || call.extraction_id !== fields || call.inventory_id !== lookup) verified = false
@@ -259,6 +264,10 @@ if (lab) {
         if (call.tool === 'get_validation_snapshot') {
           if (!report || call.report_id !== report) verified = false
           else links++
+          vp = call.id
+        }
+        if (call.tool === 'critique_decision') {
+          if (!vp || call.vp_id !== vp || call.report_id !== report) verified = false
         }
       }
       const box = document.createElement('details')

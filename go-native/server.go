@@ -40,6 +40,8 @@ var statusLabels = map[string]string{
 }
 
 var eventLabels = map[string]string{
+	"extract_invoice": "Document extraction", "read_source": "Original source", "read_receipts": "Receipt history",
+	"read_purchase_order": "Purchase order", "critique_decision": "Independent critique",
 	"layout_check": "Source completeness", "map_layout": "Field mapping", "total_rechecked": "Total rechecked", "challenge_resolved": "Disagreement resolved", "vp_scrutiny": "Additional VP review", "analyst_requested": "Analyst follow-up", "rate_limited": "Scheduled retry", "recovery_interrupted": "Mapping interrupted",
 	"source_challenge": "Independent source check", "challenge_routed": "Disagreement", "select_fields": "Extraction and source lines", "semantic_checks": "Jev screening", "read_inventory": "Scoped inventory lookup", "report_findings": "Analyst findings", "get_validation_snapshot": "VP lookup", "stopped": "Workflow stopped",
 	"document_registered": "Invoice extracted", "parse_failed": "Initial parse failed",
@@ -179,7 +181,7 @@ func serveReview(dbPath string, port int, model string, post grokPost, jev jevPo
 	server := &http.Server{
 		ReadHeaderTimeout: 3 * time.Second,
 		ReadTimeout:       10 * time.Second,
-		WriteTimeout:      8 * time.Minute,
+		WriteTimeout:      17 * time.Minute,
 		IdleTimeout:       15 * time.Second,
 		Handler: http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if r.Host != app.host && r.Host != "localhost:"+strconv.Itoa(listener.Addr().(*net.TCPAddr).Port) {
