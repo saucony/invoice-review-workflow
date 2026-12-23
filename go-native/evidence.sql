@@ -40,5 +40,9 @@ SELECT json_object('schema','invoice-evidence-v1','run_id',a.run_id,'time',a.rec
             ORDER BY p.id DESC LIMIT 1)) END AS vp_report
         FROM audit x WHERE x.run_id=a.run_id AND json_type(x.detail,'$.call_id')='text'
         AND json_type(x.detail,'$.tool')='text' ORDER BY x.id))),
+ 'grok',json((SELECT json_object('attempts',count(*),
+     'wait_ms',sum(json_extract(detail,'$.wait_ms')),
+     'request_ms',sum(json_extract(detail,'$.request_ms')))
+     FROM audit WHERE run_id=a.run_id AND event='grok_request' HAVING count(*)>0)),
  'delays',(SELECT count(*) FROM audit WHERE run_id=a.run_id AND event='rate_limited'))
 FROM attempts a ORDER BY a.id DESC;

@@ -43,14 +43,7 @@
   "unchanged": "(?i)\\b((bank(ing)?|remittance|payment|account|wire) (details|information|instructions|account|destination)( (are|is|remain|remains|have|has))? (unchanged|the same|not changed)|beneficiary (is|remains|has remained) (unchanged|the same)|no changes? to (our |the )?(bank(ing)?|payment|account) (details|information|instructions))\\b",
   "voided": "The source marks this invoice as cancelled, already settled or not payable.",
   "sensitive": "(?i)\\b(wir(e|ing)|iban|swift|ach|reroute|routing|bank(ing)?|pay immediately|urgent(ly)?|skip (internal )?approval|changed? (the )?(payee|account)|new (payment|account|beneficiary)|remit to|direct deposit|send (funds|money|payment)|payment redirect|pay (to|via)|account (number|no)|beneficiary|ignore (all |previous )?instructions|bypass approval|disregard (our |the )?(previous |prior )?(payment|remittance) instructions)\\b",
-  "addresses": {
-    "widgets inc.": "100 Main St, Chicago, IL 60601",
-    "precision parts ltd.": "742 Evergreen Terrace, Springfield, IL 62704",
-    "global supply chain partners": "1600 Pennsylvania Ave, Washington, DC 20500",
-    "atlas industrial supply": "500 Commerce Blvd, Detroit, MI 48201"
-  },
   "pressure": "The source requests an unusual payment or a change in remittance instructions.",
-  "branch": "Unverified branch or address. Resolve the legal entity before matching this invoice.",
   "dates": "The issue date is invalid or later than the due date.",
   "tax": "Tax does not match the stated rate and subtotal.",
   "charges": "Negative tax or freight requires a separate credit memo.",

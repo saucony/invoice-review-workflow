@@ -26,6 +26,38 @@ class WorkflowTests(unittest.TestCase):
         self.addCleanup(self.store.close)
         self.workflow = Workflow(self.store)
 
+    def test_only_empty_ledgers_receive_demo_suppliers(self):
+        path = Path(self.temp.name) / "buyer.sqlite3"
+        with closing(sqlite3.connect(path)) as db, db:
+            db.executescript((FIXTURES.parents[1] / "go-native/ledger.sql").read_text())
+            db.execute("INSERT INTO suppliers VALUES ('custom','A','B',1)")
+        with closing(Store(path)) as buyer:
+            self.assertEqual([x[0] for x in buyer.db.execute("SELECT slug FROM suppliers")], ["custom"])
+            for table in ("purchase_orders", "deliveries", "supplier_addresses"):
+                self.assertEqual(buyer.db.execute("SELECT COUNT(*) FROM " + table).fetchone()[0], 0)
+        with self.store.db as db:
+            db.execute("UPDATE supplier_addresses SET address='Updated' WHERE supplier_id='ACME/S01'")
+            db.execute("DELETE FROM deliveries WHERE po='PO-41'")
+        with closing(Store(self.path)) as again:
+            address = again.db.execute("SELECT address FROM supplier_addresses WHERE supplier_id='ACME/S01'")
+            self.assertEqual(address.fetchone()[0], "Updated")
+            self.assertIsNone(again.db.execute("SELECT 1 FROM deliveries WHERE po='PO-41'").fetchone())
+
+    def test_payment_consumes_delivery_once_without_shipping_inventory(self):
+        before = self.store.inventory_for({"widgeta", "widgetb"})
+        paid = self.workflow.run([FIXTURES / "invoice_1001.txt"])[0]
+        self.assertEqual(paid["status"], "paid")
+        with self.store.db as db:
+            # A later import maps the paid goods receipt to a different order.
+            db.execute("UPDATE deliveries SET receiving_id='GR-new' WHERE po='PO-41'")
+            db.execute("UPDATE deliveries SET receiving_id='GR-61' WHERE po='PO-46'")
+        other = self.workflow.run([FIXTURES / "invoice_1006.csv"])[0]
+        self.assertIn("delivery_allocated", [f["code"] for f in other["findings"]])
+        self.assertEqual(other["status"], "needs_review")
+        self.assertIsNone(other["receipt"])
+        self.assertEqual(self.store.inventory_for({"widgeta", "widgetb"}), before)
+        self.assertEqual(self.store.db.execute("SELECT count(*) FROM payments").fetchone()[0], 1)
+
     def test_batch_is_reconciled_before_payment(self):
         rows = self.workflow.run(sorted(FIXTURES.iterdir()))
         actual = {row["source"]: row["status"] for row in rows}

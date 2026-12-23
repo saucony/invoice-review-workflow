@@ -1,6 +1,6 @@
 {
   "runtime": "Go",
-  "recorded_at": "2026-12-23T18:28:35Z",
+  "recorded_at": "2026-12-23T20:19:30Z",
   "purchase": {
     "business_key": "[\"willow equipment\",\"INV-9183\"]",
     "supplier_id": "",
@@ -11,7 +11,7 @@
     "received": {},
     "status": "inventory"
   },
-  "run_id": "375104edbbe5802ee8eb952774289d41",
+  "run_id": "470affa3f4f002e974e4730cb20d658e",
   "source": "equipment.json",
   "source_sha256": "aeb8facbdb64b654adc6df419c5c90e91a5fde1542852d109f09e072c3687ec5",
   "invoice": {
@@ -34,27 +34,17 @@
     "revision": "",
     "source_warnings": null
   },
-  "status": "needs_review",
-  "receipt": null,
-  "findings": [
-    {
-      "code": "vp_review",
-      "detail": "Amounts above $10,000 require additional review",
-      "level": "review"
-    },
-    {
-      "code": "reasoner_unavailable",
-      "detail": "approve: context deadline exceeded",
-      "level": "review"
-    }
-  ],
+  "status": "paid",
+  "receipt": "mock-P5NCHSKTPL6BWQ6AIOE7OKQ7UR",
+  "findings": [],
   "version": "af184d32d4c951a5c3611bada0e54ab2badd512535897041d975f0d29b229248",
+  "payment_detail": "Committed one mock payment",
   "reviewer": "grok_agents",
   "trace": [
     {
       "stage": "ingestion",
       "event": "document_registered",
-      "at": "2026-12-23T18:18:35.024877Z",
+      "at": "2026-12-23T20:12:56.412498Z",
       "detail": {
         "format": ".json",
         "invoice": "INV-9183",
@@ -65,26 +55,29 @@
     },
     {
       "stage": "workflow",
-      "event": "rate_limited",
-      "at": "2026-12-23T18:18:36.106705Z",
+      "event": "grok_request",
+      "at": "2026-12-23T20:13:00.453092Z",
       "detail": {
-        "wait_seconds": 61
+        "effort": "low",
+        "http_status": 200,
+        "request_ms": 3162,
+        "wait_ms": 0
       }
     },
     {
       "stage": "extraction",
       "event": "select_fields",
-      "at": "2026-12-23T18:19:43.059691Z",
+      "at": "2026-12-23T20:13:00.455932Z",
       "detail": {
         "tool": "select_fields",
-        "call_id": "call-d58d2e17-dad6-4913-86fc-21356b7a3dc2-0",
-        "result_id": "call-d58d2e17-dad6-4913-86fc-21356b7a3dc2-0",
+        "call_id": "call-89975ef1-28b0-4421-b0e5-5eb8874262cf-0",
+        "result_id": "call-89975ef1-28b0-4421-b0e5-5eb8874262cf-0",
         "model": "grok-4.7",
         "input_tokens": 1882,
-        "output_tokens": 691,
-        "elapsed_ms": 67156,
+        "output_tokens": 358,
+        "elapsed_ms": 3165,
         "status": "verified",
-        "reason": "Vendor, due date, and total match the source; line amount converts to the candidate cents.",
+        "reason": "Candidate matches source vendor, due date, line math, and total in cents.",
         "invoice": {
           "number": "INV-9183",
           "vendor": "Willow Equipment",
@@ -112,22 +105,33 @@
           "vendor_line": 3,
           "total_line": 9,
           "due_line": 4,
-          "reason": "Vendor, due date, and total match the source; line amount converts to the candidate cents."
+          "reason": "Candidate matches source vendor, due date, line math, and total in cents."
         }
+      }
+    },
+    {
+      "stage": "workflow",
+      "event": "grok_request",
+      "at": "2026-12-23T20:13:30.648671Z",
+      "detail": {
+        "effort": "low",
+        "http_status": 200,
+        "request_ms": 1357,
+        "wait_ms": 28832
       }
     },
     {
       "stage": "validation",
       "event": "read_inventory",
-      "at": "2026-12-23T18:20:14.062962Z",
+      "at": "2026-12-23T20:13:30.653916Z",
       "detail": {
         "tool": "read_inventory",
-        "call_id": "call-4bd46c43-5de2-4670-8d8e-a245983c65cb-0",
-        "result_id": "call-4bd46c43-5de2-4670-8d8e-a245983c65cb-0",
+        "call_id": "call-8e432133-7012-4b2b-b883-cfbd2b3cb776-0",
+        "result_id": "call-8e432133-7012-4b2b-b883-cfbd2b3cb776-0",
         "model": "grok-4.7",
-        "input_tokens": 2151,
-        "output_tokens": 381,
-        "elapsed_ms": 31001,
+        "input_tokens": 2181,
+        "output_tokens": 68,
+        "elapsed_ms": 30193,
         "arguments": {
           "sku": "GadgetX"
         },
@@ -171,122 +175,25 @@
       }
     },
     {
-      "stage": "validation",
-      "event": "read_receipts",
-      "at": "2026-12-23T18:20:44.640353Z",
+      "stage": "workflow",
+      "event": "grok_request",
+      "at": "2026-12-23T20:14:04.388937Z",
       "detail": {
-        "tool": "read_receipts",
-        "call_id": "call-3fbb5fdb-0929-434c-ae64-3865c0c4c7f7-1",
-        "result_id": "call-3fbb5fdb-0929-434c-ae64-3865c0c4c7f7-1",
-        "model": "grok-4.7",
-        "input_tokens": 2641,
-        "output_tokens": 91,
-        "elapsed_ms": 30576,
-        "arguments": {
-          "invoice_number": "INV-9183"
-        },
-        "result": {
-          "paid_cents": null,
-          "receipt": null,
-          "same_version": false,
-          "versions": 1
-        },
-        "version": "af184d32d4c951a5c3611bada0e54ab2badd512535897041d975f0d29b229248",
-        "offered": [
-          "read_inventory",
-          "read_purchase_order",
-          "read_receipts",
-          "read_source",
-          "report_findings"
-        ],
-        "evidence": null
-      }
-    },
-    {
-      "stage": "validation",
-      "event": "read_purchase_order",
-      "at": "2026-12-23T18:21:17.865629Z",
-      "detail": {
-        "tool": "read_purchase_order",
-        "call_id": "call-8dc0060e-2191-4142-a39e-4e126770a05c-2",
-        "result_id": "call-8dc0060e-2191-4142-a39e-4e126770a05c-2",
-        "model": "grok-4.7",
-        "input_tokens": 2762,
-        "output_tokens": 95,
-        "elapsed_ms": 33221,
-        "arguments": {
-          "scope": "both"
-        },
-        "result": {
-          "ordered": [],
-          "po": "",
-          "received": {},
-          "receiving_id": "",
-          "status": "inventory",
-          "supplier_id": ""
-        },
-        "version": "af184d32d4c951a5c3611bada0e54ab2badd512535897041d975f0d29b229248",
-        "offered": [
-          "read_inventory",
-          "read_purchase_order",
-          "read_receipts",
-          "read_source",
-          "report_findings"
-        ],
-        "evidence": null
-      }
-    },
-    {
-      "stage": "validation",
-      "event": "read_source",
-      "at": "2026-12-23T18:21:50.488718Z",
-      "detail": {
-        "tool": "read_source",
-        "call_id": "call-88a9f8c7-fadf-4fe2-b831-14ed8974f5e3-3",
-        "result_id": "call-88a9f8c7-fadf-4fe2-b831-14ed8974f5e3-3",
-        "model": "grok-4.7",
-        "input_tokens": 2895,
-        "output_tokens": 82,
-        "elapsed_ms": 32621,
-        "arguments": {
-          "start_line": 1,
-          "end_line": 11
-        },
-        "result": {
-          "passage": [
-            "1 | {",
-            "2 |   \"invoice_number\": \"INV-9183\",",
-            "3 |   \"vendor\": \"Willow Equipment\",",
-            "4 |   \"due_date\": \"2027-02-03\",",
-            "5 |   \"currency\": \"USD\",",
-            "6 |   \"line_items\": [",
-            "7 |     {\"item\": \"GadgetX\", \"quantity\": 3, \"unit_price\": 3600, \"amount\": 10800}",
-            "8 |   ],",
-            "9 |   \"total\": 10800",
-            "10 | }",
-            "11 | "
-          ]
-        },
-        "version": "af184d32d4c951a5c3611bada0e54ab2badd512535897041d975f0d29b229248",
-        "offered": [
-          "read_inventory",
-          "read_purchase_order",
-          "read_receipts",
-          "read_source",
-          "report_findings"
-        ],
-        "evidence": null
+        "effort": "low",
+        "http_status": 200,
+        "request_ms": 3096,
+        "wait_ms": 30635
       }
     },
     {
       "stage": "validation",
       "event": "report_findings",
-      "at": "2026-12-23T18:22:29.210792Z",
+      "at": "2026-12-23T20:14:04.393307Z",
       "detail": {
         "observations": [
           {
             "tool": "read_inventory",
-            "call_id": "call-4bd46c43-5de2-4670-8d8e-a245983c65cb-0",
+            "call_id": "call-8e432133-7012-4b2b-b883-cfbd2b3cb776-0",
             "arguments": {
               "sku": "GadgetX"
             },
@@ -298,45 +205,6 @@
                   "available": 5
                 }
               ]
-            }
-          },
-          {
-            "tool": "read_receipts",
-            "call_id": "call-3fbb5fdb-0929-434c-ae64-3865c0c4c7f7-1",
-            "arguments": {
-              "invoice_number": "INV-9183"
-            },
-            "result": {
-              "paid_cents": null,
-              "receipt": null,
-              "same_version": false,
-              "versions": 1
-            }
-          },
-          {
-            "tool": "read_purchase_order",
-            "call_id": "call-8dc0060e-2191-4142-a39e-4e126770a05c-2",
-            "arguments": {
-              "scope": "both"
-            },
-            "result": {
-              "ordered": [],
-              "po": "",
-              "received": {},
-              "receiving_id": "",
-              "status": "inventory",
-              "supplier_id": ""
-            }
-          },
-          {
-            "tool": "read_source",
-            "call_id": "call-88a9f8c7-fadf-4fe2-b831-14ed8974f5e3-3",
-            "arguments": {
-              "start_line": 1,
-              "end_line": 11
-            },
-            "result": {
-              "lines_read": 11
             }
           }
         ],
@@ -351,15 +219,15 @@
           "status": "inventory"
         },
         "tool": "report_findings",
-        "call_id": "call-11b0ff1a-7b42-43fc-bd72-c4016108d4be-4",
-        "result_id": "call-11b0ff1a-7b42-43fc-bd72-c4016108d4be-4",
+        "call_id": "call-f15de1f7-6986-4dd8-81ea-dda53747d737-1",
+        "result_id": "call-f15de1f7-6986-4dd8-81ea-dda53747d737-1",
         "model": "grok-4.7",
-        "input_tokens": 3114,
-        "output_tokens": 608,
-        "elapsed_ms": 38717,
+        "input_tokens": 2358,
+        "output_tokens": 135,
+        "elapsed_ms": 33736,
         "version": "af184d32d4c951a5c3611bada0e54ab2badd512535897041d975f0d29b229248",
         "status": "clear",
-        "reason": "GadgetX has 5 units available against the 3 requested on INV-9183, and the source line 3 × 3600 equals the stated total of 10800.",
+        "reason": "GadgetX has 5 units available against 3 requested on INV-9183.",
         "stock": [
           {
             "sku": "gadgetx",
@@ -368,28 +236,50 @@
           }
         ],
         "findings": [],
-        "source_call": "call-d58d2e17-dad6-4913-86fc-21356b7a3dc2-0",
-        "lookup_id": "call-4bd46c43-5de2-4670-8d8e-a245983c65cb-0"
+        "source_call": "call-89975ef1-28b0-4421-b0e5-5eb8874262cf-0",
+        "lookup_id": "call-8e432133-7012-4b2b-b883-cfbd2b3cb776-0"
+      }
+    },
+    {
+      "stage": "workflow",
+      "event": "grok_request",
+      "at": "2026-12-23T20:14:33.742921Z",
+      "detail": {
+        "effort": "low",
+        "http_status": 200,
+        "request_ms": 449,
+        "wait_ms": 28894
+      }
+    },
+    {
+      "stage": "workflow",
+      "event": "grok_request",
+      "at": "2026-12-23T20:15:12.408789Z",
+      "detail": {
+        "effort": "medium",
+        "http_status": 200,
+        "request_ms": 7114,
+        "wait_ms": 31550
       }
     },
     {
       "stage": "approval",
       "event": "get_validation_snapshot",
-      "at": "2026-12-23T18:23:59.587255Z",
+      "at": "2026-12-23T20:15:12.409766Z",
       "detail": {
         "tool": "get_validation_snapshot",
-        "call_id": "call-7be938ce-8a54-4850-8257-66fafd80a470-0",
-        "result_id": "call-7be938ce-8a54-4850-8257-66fafd80a470-0",
+        "call_id": "call-967647b6-ca22-4da3-9cd4-c4c1254da23e-0",
+        "result_id": "call-967647b6-ca22-4da3-9cd4-c4c1254da23e-0",
         "model": "grok-4.7",
-        "input_tokens": 3818,
-        "output_tokens": 2952,
-        "elapsed_ms": 90369,
+        "input_tokens": 3569,
+        "output_tokens": 878,
+        "elapsed_ms": 68010,
         "evidence": {
           "report": {
             "observations": [
               {
                 "tool": "read_inventory",
-                "call_id": "call-4bd46c43-5de2-4670-8d8e-a245983c65cb-0",
+                "call_id": "call-8e432133-7012-4b2b-b883-cfbd2b3cb776-0",
                 "arguments": {
                   "sku": "GadgetX"
                 },
@@ -401,45 +291,6 @@
                       "available": 5
                     }
                   ]
-                }
-              },
-              {
-                "tool": "read_receipts",
-                "call_id": "call-3fbb5fdb-0929-434c-ae64-3865c0c4c7f7-1",
-                "arguments": {
-                  "invoice_number": "INV-9183"
-                },
-                "result": {
-                  "paid_cents": null,
-                  "receipt": null,
-                  "same_version": false,
-                  "versions": 1
-                }
-              },
-              {
-                "tool": "read_purchase_order",
-                "call_id": "call-8dc0060e-2191-4142-a39e-4e126770a05c-2",
-                "arguments": {
-                  "scope": "both"
-                },
-                "result": {
-                  "ordered": [],
-                  "po": "",
-                  "received": {},
-                  "receiving_id": "",
-                  "status": "inventory",
-                  "supplier_id": ""
-                }
-              },
-              {
-                "tool": "read_source",
-                "call_id": "call-88a9f8c7-fadf-4fe2-b831-14ed8974f5e3-3",
-                "arguments": {
-                  "start_line": 1,
-                  "end_line": 11
-                },
-                "result": {
-                  "lines_read": 11
                 }
               }
             ],
@@ -454,15 +305,15 @@
               "status": "inventory"
             },
             "tool": "report_findings",
-            "call_id": "call-11b0ff1a-7b42-43fc-bd72-c4016108d4be-4",
-            "result_id": "call-11b0ff1a-7b42-43fc-bd72-c4016108d4be-4",
+            "call_id": "call-f15de1f7-6986-4dd8-81ea-dda53747d737-1",
+            "result_id": "call-f15de1f7-6986-4dd8-81ea-dda53747d737-1",
             "model": "grok-4.7",
-            "input_tokens": 3114,
-            "output_tokens": 608,
-            "elapsed_ms": 38717,
+            "input_tokens": 2358,
+            "output_tokens": 135,
+            "elapsed_ms": 33736,
             "version": "af184d32d4c951a5c3611bada0e54ab2badd512535897041d975f0d29b229248",
             "status": "clear",
-            "reason": "GadgetX has 5 units available against the 3 requested on INV-9183, and the source line 3 × 3600 equals the stated total of 10800.",
+            "reason": "GadgetX has 5 units available against 3 requested on INV-9183.",
             "stock": [
               {
                 "sku": "gadgetx",
@@ -471,8 +322,8 @@
               }
             ],
             "findings": [],
-            "source_call": "call-d58d2e17-dad6-4913-86fc-21356b7a3dc2-0",
-            "lookup_id": "call-4bd46c43-5de2-4670-8d8e-a245983c65cb-0"
+            "source_call": "call-89975ef1-28b0-4421-b0e5-5eb8874262cf-0",
+            "lookup_id": "call-8e432133-7012-4b2b-b883-cfbd2b3cb776-0"
           },
           "vp_limit_cents": 1000000,
           "policy": [
@@ -487,73 +338,87 @@
         },
         "decision": {
           "recommendation": "recheck",
-          "reason": "First review is otherwise clear but amount_cents 1080000 exceeds the VP limit of 1000000 and the vp_review flag requires extra scrutiny. Recheck totals and inventory: does source line 3 × 3600 = 10800 reconcile to amount_cents 1080000, and is GadgetX stock still 5 available against 3 requested?"
+          "reason": "Amount 1080000 cents is above the 1000000 cent VP limit on first review; recheck invoice totals and GadgetX inventory (3 requested, 5 available)."
         }
+      }
+    },
+    {
+      "stage": "workflow",
+      "event": "grok_request",
+      "at": "2026-12-23T20:15:45.026868Z",
+      "detail": {
+        "effort": "medium",
+        "http_status": 200,
+        "request_ms": 7731,
+        "wait_ms": 24883
       }
     },
     {
       "stage": "approval",
       "event": "critique_decision",
-      "at": "2026-12-23T18:24:25.61585Z",
+      "at": "2026-12-23T20:15:45.028343Z",
       "detail": {
         "tool": "critique_decision",
-        "call_id": "call-2c121c30-f438-40aa-b025-c0562c894202-0",
-        "result_id": "call-2c121c30-f438-40aa-b025-c0562c894202-0",
+        "call_id": "call-8cbc91b8-3d57-44fc-9b05-1cea55a0df5c-0",
+        "result_id": "call-8cbc91b8-3d57-44fc-9b05-1cea55a0df5c-0",
         "model": "grok-4.7",
-        "input_tokens": 2338,
-        "output_tokens": 2406,
-        "elapsed_ms": 26022,
+        "input_tokens": 2035,
+        "output_tokens": 858,
+        "elapsed_ms": 32616,
         "verdict": "concur",
         "focus": "none",
-        "reason": "First-pass review is otherwise clear: GadgetX stock shows 5 available against 3 requested, and source line 3 × 3600 equals the stated total of 10800, which is 1080000 cents. amount_cents 1080000 still exceeds vp_limit_cents 1000000, vp_review is set, and independent_check is null, so a fresh check is required before any further decision. The recheck recommendation is sound; no separate unanswered question remains on this record.",
+        "reason": "First pass is above the VP limit on an otherwise clear invoice, so the proposed fresh check is warranted.",
         "proposal": {
           "recommendation": "recheck",
-          "reason": "First review is otherwise clear but amount_cents 1080000 exceeds the VP limit of 1000000 and the vp_review flag requires extra scrutiny. Recheck totals and inventory: does source line 3 × 3600 = 10800 reconcile to amount_cents 1080000, and is GadgetX stock still 5 available against 3 requested?"
+          "reason": "Amount 1080000 cents is above the 1000000 cent VP limit on first review; recheck invoice totals and GadgetX inventory (3 requested, 5 available)."
         },
-        "vp_call": "call-7be938ce-8a54-4850-8257-66fafd80a470-0",
-        "report_call": "call-11b0ff1a-7b42-43fc-bd72-c4016108d4be-4",
+        "vp_call": "call-967647b6-ca22-4da3-9cd4-c4c1254da23e-0",
+        "report_call": "call-f15de1f7-6986-4dd8-81ea-dda53747d737-1",
         "version": "af184d32d4c951a5c3611bada0e54ab2badd512535897041d975f0d29b229248"
       }
     },
     {
       "stage": "approval",
       "event": "vp_scrutiny",
-      "at": "2026-12-23T18:24:25.619713Z",
+      "at": "2026-12-23T20:15:45.028957Z",
       "detail": {
         "amount_cents": 1080000,
-        "reason": "First review is otherwise clear but amount_cents 1080000 exceeds the VP limit of 1000000 and the vp_review flag requires extra scrutiny. Recheck totals and inventory: does source line 3 × 3600 = 10800 reconcile to amount_cents 1080000, and is GadgetX stock still 5 available against 3 requested? Recompute the high-value total and confirm stock and order terms.",
+        "reason": "Amount 1080000 cents is above the 1000000 cent VP limit on first review; recheck invoice totals and GadgetX inventory (3 requested, 5 available). Recompute the high-value total and confirm stock and order terms.",
         "version": "af184d32d4c951a5c3611bada0e54ab2badd512535897041d975f0d29b229248"
       }
     },
     {
       "stage": "approval",
       "event": "analyst_requested",
-      "at": "2026-12-23T18:24:25.62229Z",
+      "at": "2026-12-23T20:15:45.02942Z",
       "detail": {
         "recommendation": "recheck",
-        "reason": "First review is otherwise clear but amount_cents 1080000 exceeds the VP limit of 1000000 and the vp_review flag requires extra scrutiny. Recheck totals and inventory: does source line 3 × 3600 = 10800 reconcile to amount_cents 1080000, and is GadgetX stock still 5 available against 3 requested? Recompute the high-value total and confirm stock and order terms."
+        "reason": "Amount 1080000 cents is above the 1000000 cent VP limit on first review; recheck invoice totals and GadgetX inventory (3 requested, 5 available). Recompute the high-value total and confirm stock and order terms."
       }
     },
     {
       "stage": "workflow",
-      "event": "rate_limited",
-      "at": "2026-12-23T18:24:34.268758Z",
+      "event": "grok_request",
+      "at": "2026-12-23T20:16:15.268282Z",
       "detail": {
-        "wait_seconds": 61
+        "effort": "low",
+        "http_status": 200,
+        "request_ms": 5972,
+        "wait_ms": 24264
       }
     },
     {
       "stage": "validation",
       "event": "read_inventory",
-      "at": "2026-12-23T18:25:38.602773Z",
+      "at": "2026-12-23T20:16:15.270526Z",
       "detail": {
         "tool": "read_inventory",
-        "call_id": "call-f9db83d8-e673-4d91-a7e1-36dd7aedd40d-0",
-        "result_id": "call-f9db83d8-e673-4d91-a7e1-36dd7aedd40d-0",
+        "call_id": "call-057832f1-4ef4-4104-b799-8d5f8db7ac90-0",
+        "result_id": "call-057832f1-4ef4-4104-b799-8d5f8db7ac90-0",
         "model": "grok-4.7",
-        "input_tokens": 2906,
-        "output_tokens": 313,
-        "elapsed_ms": 72975,
+        "input_tokens": 2632,
+        "output_tokens": 286,
+        "elapsed_ms": 30238,
         "arguments": {
           "sku": "GadgetX"
         },
@@ -597,17 +462,28 @@
       }
     },
     {
+      "stage": "workflow",
+      "event": "grok_request",
+      "at": "2026-12-23T20:16:42.346133Z",
+      "detail": {
+        "effort": "low",
+        "http_status": 200,
+        "request_ms": 1049,
+        "wait_ms": 26025
+      }
+    },
+    {
       "stage": "validation",
       "event": "read_source",
-      "at": "2026-12-23T18:26:09.299837Z",
+      "at": "2026-12-23T20:16:42.346905Z",
       "detail": {
         "tool": "read_source",
-        "call_id": "call-87fcde54-8148-4527-827e-bee5d0cd3a72-1",
-        "result_id": "call-87fcde54-8148-4527-827e-bee5d0cd3a72-1",
+        "call_id": "call-92bab939-e3dc-4aad-92a4-8cddd53d9264-1",
+        "result_id": "call-92bab939-e3dc-4aad-92a4-8cddd53d9264-1",
         "model": "grok-4.7",
-        "input_tokens": 3328,
-        "output_tokens": 70,
-        "elapsed_ms": 30696,
+        "input_tokens": 3027,
+        "output_tokens": 44,
+        "elapsed_ms": 27075,
         "arguments": {
           "start_line": 1,
           "end_line": 11
@@ -640,32 +516,33 @@
     },
     {
       "stage": "workflow",
-      "event": "rate_limited",
-      "at": "2026-12-23T18:26:41.383038Z",
+      "event": "grok_request",
+      "at": "2026-12-23T20:17:16.062334Z",
       "detail": {
-        "wait_seconds": 61
+        "effort": "low",
+        "http_status": 200,
+        "request_ms": 2764,
+        "wait_ms": 30950
       }
     },
     {
       "stage": "validation",
       "event": "read_purchase_order",
-      "at": "2026-12-23T18:27:44.385172Z",
+      "at": "2026-12-23T20:17:16.066345Z",
       "detail": {
         "tool": "read_purchase_order",
-        "call_id": "call-00e80312-ad4d-427a-8538-19ef4cfbb327-2",
-        "result_id": "call-00e80312-ad4d-427a-8538-19ef4cfbb327-2",
+        "call_id": "call-5bb7fccc-53e1-4e59-84e8-9fdefbc9b353-2",
+        "result_id": "call-5bb7fccc-53e1-4e59-84e8-9fdefbc9b353-2",
         "model": "grok-4.7",
-        "input_tokens": 3535,
-        "output_tokens": 172,
-        "elapsed_ms": 95084,
+        "input_tokens": 3208,
+        "output_tokens": 208,
+        "elapsed_ms": 33718,
         "arguments": {
-          "scope": "both"
+          "scope": "terms"
         },
         "result": {
           "ordered": [],
           "po": "",
-          "received": {},
-          "receiving_id": "",
           "status": "inventory",
           "supplier_id": ""
         },
@@ -681,14 +558,25 @@
       }
     },
     {
+      "stage": "workflow",
+      "event": "grok_request",
+      "at": "2026-12-23T20:17:49.787888Z",
+      "detail": {
+        "effort": "low",
+        "http_status": 200,
+        "request_ms": 4489,
+        "wait_ms": 29230
+      }
+    },
+    {
       "stage": "validation",
       "event": "report_findings",
-      "at": "2026-12-23T18:28:25.725277Z",
+      "at": "2026-12-23T20:17:49.791349Z",
       "detail": {
         "observations": [
           {
             "tool": "read_inventory",
-            "call_id": "call-f9db83d8-e673-4d91-a7e1-36dd7aedd40d-0",
+            "call_id": "call-057832f1-4ef4-4104-b799-8d5f8db7ac90-0",
             "arguments": {
               "sku": "GadgetX"
             },
@@ -704,7 +592,7 @@
           },
           {
             "tool": "read_source",
-            "call_id": "call-87fcde54-8148-4527-827e-bee5d0cd3a72-1",
+            "call_id": "call-92bab939-e3dc-4aad-92a4-8cddd53d9264-1",
             "arguments": {
               "start_line": 1,
               "end_line": 11
@@ -715,15 +603,13 @@
           },
           {
             "tool": "read_purchase_order",
-            "call_id": "call-00e80312-ad4d-427a-8538-19ef4cfbb327-2",
+            "call_id": "call-5bb7fccc-53e1-4e59-84e8-9fdefbc9b353-2",
             "arguments": {
-              "scope": "both"
+              "scope": "terms"
             },
             "result": {
               "ordered": [],
               "po": "",
-              "received": {},
-              "receiving_id": "",
               "status": "inventory",
               "supplier_id": ""
             }
@@ -740,15 +626,15 @@
           "status": "inventory"
         },
         "tool": "report_findings",
-        "call_id": "call-b0605f23-8dd3-4036-a630-26a234d98834-3",
-        "result_id": "call-b0605f23-8dd3-4036-a630-26a234d98834-3",
+        "call_id": "call-b6d03c0a-d153-4510-bb39-6360eb50dd3a-3",
+        "result_id": "call-b6d03c0a-d153-4510-bb39-6360eb50dd3a-3",
         "model": "grok-4.7",
-        "input_tokens": 3745,
-        "output_tokens": 879,
-        "elapsed_ms": 41339,
+        "input_tokens": 3444,
+        "output_tokens": 327,
+        "elapsed_ms": 33723,
         "version": "af184d32d4c951a5c3611bada0e54ab2badd512535897041d975f0d29b229248",
         "status": "clear",
-        "reason": "Source shows 3 × 3600 = 10800, which reconciles to amount_cents 1080000, and GadgetX still has 5 available against 3 requested; no PO terms conflict is on file.",
+        "reason": "GadgetX has 5 available against 3 requested; 3 × 360000 cents equals the invoice total of 1080000 cents, and no PO terms are on file.",
         "stock": [
           {
             "sku": "gadgetx",
@@ -757,48 +643,311 @@
           }
         ],
         "findings": [],
-        "source_call": "call-d58d2e17-dad6-4913-86fc-21356b7a3dc2-0",
-        "lookup_id": "call-f9db83d8-e673-4d91-a7e1-36dd7aedd40d-0"
+        "source_call": "call-89975ef1-28b0-4421-b0e5-5eb8874262cf-0",
+        "lookup_id": "call-057832f1-4ef4-4104-b799-8d5f8db7ac90-0"
       }
     },
     {
       "stage": "workflow",
-      "event": "stopped",
-      "at": "2026-12-23T18:28:35.028205Z",
+      "event": "grok_request",
+      "at": "2026-12-23T20:18:17.959939Z",
       "detail": {
-        "reason": "approve: context deadline exceeded"
+        "effort": "low",
+        "http_status": 200,
+        "request_ms": 660,
+        "wait_ms": 27504
+      }
+    },
+    {
+      "stage": "workflow",
+      "event": "grok_request",
+      "at": "2026-12-23T20:18:54.586633Z",
+      "detail": {
+        "effort": "medium",
+        "http_status": 200,
+        "request_ms": 5286,
+        "wait_ms": 31337
+      }
+    },
+    {
+      "stage": "approval",
+      "event": "get_validation_snapshot",
+      "at": "2026-12-23T20:18:54.589417Z",
+      "detail": {
+        "tool": "get_validation_snapshot",
+        "call_id": "call-f23f04bb-8270-4bc8-9b3d-cee9f1898672-0",
+        "result_id": "call-f23f04bb-8270-4bc8-9b3d-cee9f1898672-0",
+        "model": "grok-4.7",
+        "input_tokens": 3768,
+        "output_tokens": 577,
+        "elapsed_ms": 64795,
+        "evidence": {
+          "prior_challenge": {
+            "critic": {
+              "verdict": "concur",
+              "focus": "none",
+              "reason": "First pass is above the VP limit on an otherwise clear invoice, so the proposed fresh check is warranted."
+            },
+            "previous_report_id": "call-f15de1f7-6986-4dd8-81ea-dda53747d737-1",
+            "proposal": {
+              "recommendation": "recheck",
+              "reason": "Amount 1080000 cents is above the 1000000 cent VP limit on first review; recheck invoice totals and GadgetX inventory (3 requested, 5 available)."
+            }
+          },
+          "refreshed": true,
+          "report": {
+            "observations": [
+              {
+                "tool": "read_inventory",
+                "call_id": "call-057832f1-4ef4-4104-b799-8d5f8db7ac90-0",
+                "arguments": {
+                  "sku": "GadgetX"
+                },
+                "result": {
+                  "stock": [
+                    {
+                      "sku": "gadgetx",
+                      "requested": 3,
+                      "available": 5
+                    }
+                  ]
+                }
+              },
+              {
+                "tool": "read_source",
+                "call_id": "call-92bab939-e3dc-4aad-92a4-8cddd53d9264-1",
+                "arguments": {
+                  "start_line": 1,
+                  "end_line": 11
+                },
+                "result": {
+                  "lines_read": 11
+                }
+              },
+              {
+                "tool": "read_purchase_order",
+                "call_id": "call-5bb7fccc-53e1-4e59-84e8-9fdefbc9b353-2",
+                "arguments": {
+                  "scope": "terms"
+                },
+                "result": {
+                  "ordered": [],
+                  "po": "",
+                  "status": "inventory",
+                  "supplier_id": ""
+                }
+              }
+            ],
+            "purchase": {
+              "business_key": "[\"willow equipment\",\"INV-9183\"]",
+              "supplier_id": "",
+              "payee_id": "",
+              "po": "",
+              "receiving_id": "",
+              "ordered": [],
+              "received": {},
+              "status": "inventory"
+            },
+            "tool": "report_findings",
+            "call_id": "call-b6d03c0a-d153-4510-bb39-6360eb50dd3a-3",
+            "result_id": "call-b6d03c0a-d153-4510-bb39-6360eb50dd3a-3",
+            "model": "grok-4.7",
+            "input_tokens": 3444,
+            "output_tokens": 327,
+            "elapsed_ms": 33723,
+            "version": "af184d32d4c951a5c3611bada0e54ab2badd512535897041d975f0d29b229248",
+            "status": "clear",
+            "reason": "GadgetX has 5 available against 3 requested; 3 × 360000 cents equals the invoice total of 1080000 cents, and no PO terms are on file.",
+            "stock": [
+              {
+                "sku": "gadgetx",
+                "requested": 3,
+                "available": 5
+              }
+            ],
+            "findings": [],
+            "source_call": "call-89975ef1-28b0-4421-b0e5-5eb8874262cf-0",
+            "lookup_id": "call-057832f1-4ef4-4104-b799-8d5f8db7ac90-0"
+          },
+          "vp_limit_cents": 1000000,
+          "amount_cents": 1080000,
+          "currency": "USD",
+          "findings": []
+        },
+        "decision": {
+          "recommendation": "approve",
+          "reason": "Refreshed report is clear: 1080000 cents matches 3 × 360000, 5 available covers 3 requested, and no purchase terms or findings remain."
+        }
+      }
+    },
+    {
+      "stage": "workflow",
+      "event": "grok_request",
+      "at": "2026-12-23T20:19:30.7418Z",
+      "detail": {
+        "effort": "medium",
+        "http_status": 200,
+        "request_ms": 9440,
+        "wait_ms": 26709
+      }
+    },
+    {
+      "stage": "approval",
+      "event": "critique_decision",
+      "at": "2026-12-23T20:19:30.744825Z",
+      "detail": {
+        "tool": "critique_decision",
+        "call_id": "call-2b8db001-3016-4ecd-8f2f-e481719c69f5-0",
+        "result_id": "call-2b8db001-3016-4ecd-8f2f-e481719c69f5-0",
+        "model": "grok-4.7",
+        "input_tokens": 2318,
+        "output_tokens": 829,
+        "elapsed_ms": 36152,
+        "verdict": "concur",
+        "focus": "none",
+        "reason": "Refreshed report reconciles 1080000 cents to 3 × 360000, stock covers the request (5 available vs 3 requested), and the prior above-limit objection is resolved with no findings left.",
+        "proposal": {
+          "recommendation": "approve",
+          "reason": "Refreshed report is clear: 1080000 cents matches 3 × 360000, 5 available covers 3 requested, and no purchase terms or findings remain."
+        },
+        "vp_call": "call-f23f04bb-8270-4bc8-9b3d-cee9f1898672-0",
+        "report_call": "call-b6d03c0a-d153-4510-bb39-6360eb50dd3a-3",
+        "version": "af184d32d4c951a5c3611bada0e54ab2badd512535897041d975f0d29b229248"
       }
     },
     {
       "stage": "approval",
       "event": "proposal",
-      "at": "2026-12-23T18:28:35.029123Z",
+      "at": "2026-12-23T20:19:30.874749Z",
       "detail": {
         "reasoner": "grok_agents",
-        "recommendation": "hold",
-        "reason": "approve: context deadline exceeded",
-        "failed": true
+        "recommendation": "approve",
+        "reason": "Refreshed report is clear: 1080000 cents matches 3 × 360000, 5 available covers 3 requested, and no purchase terms or findings remain.",
+        "tools_used": [
+          "get_validation_snapshot"
+        ],
+        "model": "grok-4.7",
+        "endpoint": "https://api.grok.com/v1/responses",
+        "lookup": {
+          "requested_call_id": "call-f23f04bb-8270-4bc8-9b3d-cee9f1898672-0",
+          "returned_call_id": "call-f23f04bb-8270-4bc8-9b3d-cee9f1898672-0",
+          "local_snapshot": {
+            "prior_challenge": {
+              "critic": {
+                "verdict": "concur",
+                "focus": "none",
+                "reason": "First pass is above the VP limit on an otherwise clear invoice, so the proposed fresh check is warranted."
+              },
+              "previous_report_id": "call-f15de1f7-6986-4dd8-81ea-dda53747d737-1",
+              "proposal": {
+                "recommendation": "recheck",
+                "reason": "Amount 1080000 cents is above the 1000000 cent VP limit on first review; recheck invoice totals and GadgetX inventory (3 requested, 5 available)."
+              }
+            },
+            "refreshed": true,
+            "report": {
+              "observations": [
+                {
+                  "tool": "read_inventory",
+                  "call_id": "call-057832f1-4ef4-4104-b799-8d5f8db7ac90-0",
+                  "arguments": {
+                    "sku": "GadgetX"
+                  },
+                  "result": {
+                    "stock": [
+                      {
+                        "sku": "gadgetx",
+                        "requested": 3,
+                        "available": 5
+                      }
+                    ]
+                  }
+                },
+                {
+                  "tool": "read_source",
+                  "call_id": "call-92bab939-e3dc-4aad-92a4-8cddd53d9264-1",
+                  "arguments": {
+                    "start_line": 1,
+                    "end_line": 11
+                  },
+                  "result": {
+                    "lines_read": 11
+                  }
+                },
+                {
+                  "tool": "read_purchase_order",
+                  "call_id": "call-5bb7fccc-53e1-4e59-84e8-9fdefbc9b353-2",
+                  "arguments": {
+                    "scope": "terms"
+                  },
+                  "result": {
+                    "ordered": [],
+                    "po": "",
+                    "status": "inventory",
+                    "supplier_id": ""
+                  }
+                }
+              ],
+              "purchase": {
+                "business_key": "[\"willow equipment\",\"INV-9183\"]",
+                "supplier_id": "",
+                "payee_id": "",
+                "po": "",
+                "receiving_id": "",
+                "ordered": [],
+                "received": {},
+                "status": "inventory"
+              },
+              "tool": "report_findings",
+              "call_id": "call-b6d03c0a-d153-4510-bb39-6360eb50dd3a-3",
+              "result_id": "call-b6d03c0a-d153-4510-bb39-6360eb50dd3a-3",
+              "model": "grok-4.7",
+              "input_tokens": 3444,
+              "output_tokens": 327,
+              "elapsed_ms": 33723,
+              "version": "af184d32d4c951a5c3611bada0e54ab2badd512535897041d975f0d29b229248",
+              "status": "clear",
+              "reason": "GadgetX has 5 available against 3 requested; 3 × 360000 cents equals the invoice total of 1080000 cents, and no PO terms are on file.",
+              "stock": [
+                {
+                  "sku": "gadgetx",
+                  "requested": 3,
+                  "available": 5
+                }
+              ],
+              "findings": [],
+              "source_call": "call-89975ef1-28b0-4421-b0e5-5eb8874262cf-0",
+              "lookup_id": "call-057832f1-4ef4-4104-b799-8d5f8db7ac90-0"
+            },
+            "vp_limit_cents": 1000000,
+            "amount_cents": 1080000,
+            "currency": "USD",
+            "findings": []
+          }
+        },
+        "input_tokens": 3768,
+        "output_tokens": 577
       }
     },
     {
       "stage": "approval",
       "event": "critique",
-      "at": "2026-12-23T18:28:35.02927Z",
+      "at": "2026-12-23T20:19:30.875156Z",
       "detail": {
-        "findings": [
-          {
-            "code": "vp_review",
-            "detail": "Amounts above $10,000 require additional review",
-            "level": "review"
-          },
-          {
-            "code": "reasoner_unavailable",
-            "detail": "approve: context deadline exceeded",
-            "level": "review"
-          }
-        ],
-        "outcome": "needs_review",
+        "findings": [],
+        "outcome": "approved",
         "simulated_reviewer": "acme_approval_policy",
+        "version": "af184d32d4c951a5c3611bada0e54ab2badd512535897041d975f0d29b229248"
+      }
+    },
+    {
+      "stage": "payment",
+      "event": "commit_result",
+      "at": "2026-12-23T20:19:30.875634Z",
+      "detail": {
+        "detail": "Committed one mock payment",
+        "receipt": "mock-P5NCHSKTPL6BWQ6AIOE7OKQ7UR",
+        "status": "paid",
         "version": "af184d32d4c951a5c3611bada0e54ab2badd512535897041d975f0d29b229248"
       }
     }

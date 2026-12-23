@@ -84,9 +84,8 @@ def main() -> int:
             except (OSError, Unavailable, ImportError) as exc:
                 sys.exit(str(exc) if isinstance(exc, Unavailable) else "Check the provider setup and locked environment")
         if opts.drain:
-            from threading import Lock
             from invoice_demo.inbox import run_python
-            run_python(opts.db,provider,Lock(),{},None,once=True)
+            run_python(opts.db, provider, {}, None, once=True)
             return 0
         if opts.serve:
             from invoice_demo.dashboard import serve

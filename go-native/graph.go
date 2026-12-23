@@ -52,20 +52,32 @@ func (a *agentRun) audit(role, event string, details any) error {
 // Retry only a rejected request, never an ambiguous timeout.
 func (a *agentRun) withBackoff(post grokPost) grokPost {
 	return func(ctx context.Context, payload map[string]any) (grokResponse, error) {
-		result, err := post(ctx, payload)
-		if !errors.Is(err, errRateLimited) {
-			return result, err
+		for attempt := 0; ; attempt++ {
+			start := time.Now()
+			result, err := post(ctx, payload)
+			if result.httpStatus != 0 || err != nil {
+				info := map[string]any{"effort": payload["reasoning"].(map[string]string)["effort"], "http_status": result.httpStatus,
+					"wait_ms": result.wait.Milliseconds(), "request_ms": (time.Since(start) - result.wait).Milliseconds()}
+				if auditErr := a.audit("workflow", "grok_request", info); auditErr != nil {
+					return result, auditErr
+				}
+			}
+			if !errors.Is(err, errRateLimited) || attempt != 0 {
+				return result, err
+			}
+			wait := max(61*time.Second, result.retryAfter)
+			if err := a.audit("workflow", "rate_limited", map[string]int{"wait_seconds": int(wait.Seconds())}); err != nil {
+				return result, err
+			}
+			// The shared HTTP pacer applies this delay to every concurrent review.
+			if result.httpStatus == 0 {
+				select {
+				case <-ctx.Done():
+					return result, ctx.Err()
+				case <-time.After(wait):
+				}
+			}
 		}
-		wait := max(61*time.Second, result.retryAfter)
-		if err := a.audit("workflow", "rate_limited", map[string]int{"wait_seconds": int(wait.Seconds())}); err != nil {
-			return result, err
-		}
-		select {
-		case <-ctx.Done():
-			return result, ctx.Err()
-		case <-time.After(wait):
-		}
-		return post(ctx, payload)
 	}
 }
 

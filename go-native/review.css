@@ -308,6 +308,7 @@ footer {font-size:12px;color:var(--muted);border-top:1px solid #d5e1d9;padding:2
 
 .workflow-note {text-align:right;color:var(--teal)}
 @media(max-width:700px) {.workflow-note {text-align:left;width:100%}}
+.timing small { display: block; margin-top: .3rem; }
 .lineage {font-size:13px;background:#eef7f2;padding:11px 14px;border-radius:9px;margin-top:16px}
 .lineage small,.result small {margin:7px 0}
 .result b {display:block}

@@ -78,7 +78,7 @@ func (e orderEvidence) compare(in invoice) (string, error) {
 }
 
 func (db *database) matchOrder(in invoice) (orderEvidence, []finding, error) {
-	rows, err := db.rows(orderQuery, in.key(), in.Currency, in.DueDate, in.Tax, in.Shipping, in.PurchaseOrder)
+	rows, err := db.rows(orderQuery, in.key(), in.Currency, in.DueDate, in.Tax, in.Shipping, in.PurchaseOrder, in.VendorAddress)
 	e := orderEvidence{Status: "unknown_supplier"}
 	if err != nil {
 		return e, nil, err

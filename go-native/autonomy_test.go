@@ -109,7 +109,7 @@ func TestVPObjectionSurvivesThreshold(t *testing.T) {
 		{"critique_decision", json.RawMessage(supportProposal), concern},
 	}
 	row := runTurns(t, db, "equipment.json", turns)
-	if row.Receipt != nil || row.Status != "rejected" || countRows(t, db, "SELECT count(*) FROM audit WHERE event='vp_scrutiny'") != 0 ||
+	if row.Receipt != nil || row.Status != "needs_review" || countRows(t, db, "SELECT count(*) FROM audit WHERE event='vp_scrutiny'") != 0 ||
 		countRows(t, db, "SELECT count(*) FROM audit WHERE event='proposal' AND detail LIKE '%Investigate the pending version%'") != 1 {
 		t.Fatal("VP's hold was superseded by the threshold")
 	}

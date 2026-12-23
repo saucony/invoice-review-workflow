@@ -124,7 +124,7 @@ class Workflow:
             "receipt": None, "reviewer": self.reasoner.name,
         }
         if invoice is None:
-            result.update(status="rejected" if self.reasoner.name == "grok_agents" else "needs_review", findings=[asdict(Finding("parse_failed", document.error, "review")), *map(asdict, extra)])
+            result.update(status="needs_review", findings=[asdict(Finding("parse_failed", document.error, "review")), *map(asdict, extra)])
             self.store.save_outcome(document.run_id, result)
             return result
 
@@ -171,10 +171,6 @@ class Workflow:
             if status=="approved" and not self.store.db.execute("SELECT 1 FROM release_basis WHERE run_id=?",(document.run_id,)).fetchone():
                 status="needs_review"
                 review_items.append(Finding("stock_changed","Inventory, payee or delivery changed. Revalidate the evidence.", "review"))
-            if status == "needs_review" and self.reasoner.name == "grok_agents" and not review_only and not any(
-                f.code == "reasoner_unavailable" for f in review_items
-            ):
-                status = "rejected"
             self.store.audit(document.run_id, "approval", "proposal", {"reasoner": self.reasoner.name, **asdict(proposal)})
             self.store.audit(document.run_id, "approval", "critique", {
                 "simulated_reviewer": "acme_approval_policy",

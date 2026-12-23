@@ -3,6 +3,8 @@
 SELECT COALESCE(s.supplier_id,''), COALESCE(s.payee_id,''), COALESCE(o.po,''), COALESCE(d.receiving_id,''),
        COALESCE(o.terms,'[]'), COALESCE(d.received,'{}'),
        CASE WHEN s.enabled<>1 THEN 'supplier_disabled'
+            WHEN ?7<>'' AND NOT EXISTS(SELECT 1 FROM supplier_addresses a
+                 WHERE a.supplier_id=s.supplier_id AND a.address=?7) THEN 'source_uncertainty'
             WHEN o.po IS NULL AND s.slug IS NULL AND EXISTS(
                  SELECT 1 FROM purchase_orders WHERE invoice_no=json_extract(?1,'$[1]')) THEN 'unknown_supplier'
             WHEN o.po IS NULL AND EXISTS(SELECT 1 FROM purchase_orders WHERE po=?6) THEN 'order_reference'

@@ -72,9 +72,8 @@ type reviewServer struct {
 	host     string
 	db       *database
 	mu       sync.Mutex
-	live     sync.Mutex
 	slots    chan struct{}
-	active   string
+	active   map[string]string // fixture -> run ID, empty key for automatic intake
 	model    string
 	post     grokPost
 	jev      jevPost
@@ -207,8 +206,18 @@ func (app *reviewServer) progress(w http.ResponseWriter, r *http.Request) {
 	app.mu.Lock()
 	var events []auditEvent
 	var err error
-	if app.active != "" {
-		events, err = app.db.trace(app.active)
+	fixture := r.URL.Query().Get("fixture")
+	id := app.active[fixture]
+	if fixture == "" {
+		id = ""
+		if len(app.active) == 1 {
+			for _, value := range app.active {
+				id = value
+			}
+		}
+	}
+	if id != "" {
+		events, err = app.db.trace(id)
 	}
 	app.mu.Unlock()
 	if err != nil {
@@ -443,18 +452,12 @@ func (app *reviewServer) createLive(w http.ResponseWriter, r *http.Request, isAP
 		problem(w, r, "Choose an issued synthetic invoice", http.StatusBadRequest)
 		return
 	}
-	if !simulate && !app.live.TryLock() {
-		problem(w, r, "A review is already running", http.StatusConflict)
-		return
-	}
-	if !simulate {
-		defer app.live.Unlock()
-	} else if app.slots != nil {
+	if app.slots != nil {
 		select {
 		case app.slots <- struct{}{}:
 			defer func() { <-app.slots }()
 		default:
-			problem(w, r, "Three simulations are running. Try again shortly.", 409)
+			problem(w, r, "Three reviews are running. Try again shortly.", 409)
 			return
 		}
 	}
@@ -464,14 +467,20 @@ func (app *reviewServer) createLive(w http.ResponseWriter, r *http.Request, isAP
 		return
 	}
 	app.mu.Lock()
+	if !simulate {
+		if app.active[fixture] != "" {
+			app.mu.Unlock()
+			problem(w, r, "This invoice is already under review.", http.StatusConflict)
+			return
+		}
+		if app.active == nil {
+			app.active = make(map[string]string)
+		}
+		app.active[fixture] = doc.runID
+		defer func() { app.mu.Lock(); delete(app.active, fixture); app.mu.Unlock() }()
+	}
 	err = app.db.registerIntake(doc, related)
-	if !simulate {
-		app.active = doc.runID
-	}
 	app.mu.Unlock()
-	if !simulate {
-		defer func() { app.mu.Lock(); app.active = ""; app.mu.Unlock() }()
-	}
 	if err != nil {
 		problem(w, r, "Could not register this invoice", 500)
 		return

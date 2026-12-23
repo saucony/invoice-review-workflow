@@ -15,8 +15,6 @@ import (
 // Python owns discovery and claims only. Native parsing, model calls and
 // transaction checks stay in the Go host, on the same path as one CLI review.
 func (app *reviewServer) processIncoming(path, digest, claim string, index bool) (tracedOutcome, error) {
-	app.live.Lock()
-	defer app.live.Unlock()
 	doc, err := readInvoice(path, digest)
 	if err != nil {
 		return tracedOutcome{}, err
@@ -38,9 +36,12 @@ func (app *reviewServer) processIncoming(path, digest, claim string, index bool)
 	doc.runID = claim
 	app.mu.Lock()
 	err = app.db.registerIntake(doc, nil)
-	app.active = doc.runID
+	if app.active == nil {
+		app.active = make(map[string]string)
+	}
+	app.active[""] = doc.runID
 	app.mu.Unlock()
-	defer func() { app.mu.Lock(); app.active = ""; app.mu.Unlock() }()
+	defer func() { app.mu.Lock(); delete(app.active, ""); app.mu.Unlock() }()
 	if err != nil {
 		return tracedOutcome{}, err
 	}

@@ -118,9 +118,9 @@ if (form) {
   async function progress() {
     if (!form.dataset.busy) return
     try {
-      const response = await fetch('/api/progress', {cache: 'no-store'})
+      const response = await fetch('/api/progress?fixture=' + encodeURIComponent(file.value), {cache: 'no-store'})
       const events = await response.json()
-      const message = checkpoints[events.at(-1)]
+      const message = checkpoints[events.findLast(event => event in checkpoints)]
       if (message && form.dataset.busy) document.querySelector('#progress').textContent = message
     } catch { /* The form response remains authoritative. */ }
     if (form.dataset.busy) setTimeout(progress, 1800)
@@ -246,6 +246,16 @@ if (lab) {
     const [saved, prior] = await read('/evidence')
     // Show only links recorded by the host. Older reviews can lack the VP link.
     const trail = document.querySelector('#trail')
+    if (trail && saved.grok?.attempts) {
+      const {attempts, wait_ms, request_ms} = saved.grok
+      const seconds = ms => (ms / 1000).toFixed(1) + ' s'
+      const timing = document.createElement('p')
+      timing.className = 'timing'
+      add(timing, 'b', attempts + (attempts === 1 ? ' Grok request' : ' Grok requests'))
+      add(timing, 'small', seconds(request_ms) + ' in requests including network · ' +
+        seconds(wait_ms) + ' waiting for pacing or retries')
+      trail.querySelector('.steps')?.before(timing)
+    }
     if (trail && saved.calls.length) {
       const ids = new Set()
       let fields, lookup, report, vp

@@ -15,6 +15,30 @@ from invoice_demo.safeguards import guard, unique_fields
 TOOLKIT = json.loads((Path(__file__).resolve().parents[1] / "go-native/toolkit.json").read_bytes())
 
 
+# A standalone price condition is not a charge on this invoice. Only exempt
+# the exact clause, so a second amount or balance on the same line still counts.
+_USD = r"(?:\$[ \t]*|\bUSD[ \t]+)(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?"
+_PRICE = re.compile(_USD, re.I)
+_CONDITION = re.compile(
+    rf"(?:free shipping (?:on orders )?(?:over|above|of at least) {_USD}"
+    rf"|(?:a )?{_USD} late fee (?:applies |will apply )?"
+    r"(?:if (?:paid|received) (?:late|after (?:the )?due date)|after (?:the )?due date))\.?", re.I)
+_FEE = re.compile(r"\blate fee\b", re.I)
+
+
+def check_amounts(source, amounts):
+    for row in source.splitlines():
+        if _CONDITION.fullmatch(" ".join(row.split())):
+            continue
+        for match in _PRICE.finditer(row):
+            # Reject partial matches, e.g. $25.001, $1,20 or $5k.
+            if re.match(r"(?:[.,]\d|\w)", row[match.end():]):
+                raise ParseError("Check amount formatting")
+            value = cents(match[1] + "." + (match[2] or "00"))
+            if value not in amounts or _FEE.search(row):
+                raise ParseError("Unaccounted monetary amount. Check the source for competing totals")
+
+
 def check_shape(obj, spec):
     """Check nested content as well as the strict schema sent to the provider."""
     if spec["type"] == "object":
@@ -50,11 +74,13 @@ def reconstruct(source, fields, scanned=False):
 
     def money(value, key, n=None):
         text = literal(key, value, n)
-        if not re.fullmatch(r"\$?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?", text):
+        # Keep the exact citation, then normalize a printed currency prefix.
+        number = re.sub(r"^(?:USD[ \t]+|\$[ \t]*)", "", text, flags=re.I)
+        if not re.fullmatch(r"(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d{1,2})?", number):
             raise ParseError(f"Check {key} formatting")
-        if re.search(r"(?<!\w)-\s*\$?" + re.escape(text.lstrip("$")) + r"(?!\d)", source):
+        if re.search(r"(?<!\w)-\s*(?:USD\s*|\$\s*)?" + re.escape(number) + r"(?!\d)", source, re.I):
             raise ParseError("Negative amount requires review")
-        return cents(text)
+        return cents(number)
 
     vendor = literal("vendor", fields["vendor"], fields["vendor_line"])
     number = invoice_number(literal("invoice number", fields["invoice_number"], fields["number_line"]))
@@ -91,9 +117,7 @@ def reconstruct(source, fields, scanned=False):
         raise ParseError(f"Recheck lines, tax and freight. Their sum is {base + tax + freight} cents, printed total {total}")
     # A model cannot silently discard a conflicting dollar amount or another balance.
     amounts.extend([base, tax, freight, total])
-    for token in re.findall(r"(?:\$|\bUSD[ \t]+)([0-9][0-9,]*(?:\.\d{1,2})?)", source, re.I):
-        if cents(token) not in amounts:
-            raise ParseError("Unaccounted monetary amount. Check the source for competing totals")
+    check_amounts(source, amounts)
     for token in re.findall(r"(?i)\b(?:total(?: due)?|balance(?: due)?|amount due)\s*(?:is|:|=)?\s*(?:USD\s*|\$)?([0-9][0-9,]*(?:\.\d{1,2})?)", source):
         if cents(token) != total:
             raise ParseError("Conflicting payable totals")

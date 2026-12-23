@@ -13,7 +13,7 @@ ALIASES = json.loads((SHARED / "aliases.json").read_text())
 
 def match_order(db, key, invoice):
     row = db.execute(QUERY, (key, invoice.currency, invoice.due_date,
-                             invoice.tax_cents, invoice.shipping_cents, invoice.purchase_order)).fetchone()
+                             invoice.tax_cents, invoice.shipping_cents, invoice.purchase_order, invoice.vendor_address)).fetchone()
     evidence = {}
     issue = "unknown_supplier"
     if row:

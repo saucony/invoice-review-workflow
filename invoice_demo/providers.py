@@ -6,6 +6,8 @@ import os
 from pathlib import Path
 import re
 import stat
+from contextvars import ContextVar
+from threading import Lock
 from time import monotonic, sleep, time
 from email.utils import parsedate_to_datetime
 
@@ -14,6 +16,11 @@ JEV = "https://api.typesafe.ai/v1/systemone"
 ROOT = Path(__file__).resolve().parents[1]
 QUESTIONS = json.loads((ROOT / "go-native" / "questions.json").read_bytes())
 ROLES = json.loads((ROOT / "go-native" / "roles.json").read_bytes())
+
+
+EFFORT = json.loads((ROOT / "go-native" / "toolkit.json").read_bytes())["effort"]
+# Per review, including LangGraph callbacks. HTTP connections and provider pacing are shared.
+review_context = ContextVar("review_context", default=(None, None))
 
 
 class Unavailable(RuntimeError):
@@ -86,7 +93,7 @@ class Provider:
         gap = os.environ.get("GROK_MIN_INTERVAL_SECONDS") or "0"
         if not gap.isdigit() or len(gap) > 2 or int(gap) > 60:
             raise Unavailable("GROK_MIN_INTERVAL_SECONDS must be an integer from 0 to 60")
-        self.interval, self.next = int(gap), 0.0
+        self.interval, self.next, self.pacing_lock = int(gap), 0.0, Lock()
         self.keys = {GROK: credential("XAI_API_KEY")}
         if jev:
             self.keys[JEV] = credential("INVOICE_JEV_KEY")
@@ -96,48 +103,79 @@ class Provider:
     def close(self):
         self.client.close()
 
+    def _pace(self, deadline):
+        # Only request starts share a clock. Never hold the mutex across I/O or sleep.
+        while True:
+            with self.pacing_lock:
+                now = monotonic()
+                wait = self.next - now
+                if deadline and max(now, self.next) >= deadline:
+                    raise Unavailable("Review deadline cannot accommodate the next request")
+                if wait <= 0:
+                    self.next = now + self.interval
+                    return
+            sleep(wait)
+
     def request(self, endpoint, body, retry=None):
         import httpx
+        deadline, log = review_context.get()
         try:
             for attempt in range(2):
+                queued = monotonic()
                 if endpoint == GROK:
-                    sleep(max(0, self.next - monotonic()))
-                    self.next = monotonic() + self.interval
-                with self.client.stream("POST", endpoint, json=body, timeout=90 if endpoint == GROK else 10,
-                                        headers={"Authorization": "Bearer " + self.keys[endpoint]}) as response:
-                    if response.status_code == 429 and attempt == 0 and endpoint == GROK:
-                        header = response.headers.get("retry-after", "")
-                        delay = 61
-                        try:
-                            seconds = int(header) if header.isdigit() else parsedate_to_datetime(header).timestamp() - time()
-                            delay = max(delay, seconds)
-                        except (TypeError, ValueError, OverflowError):
-                            pass
-                        if delay > 420:
-                            raise Unavailable("Grok backoff exceeds the workflow time limit")
-                        if retry:
-                            retry(delay)
-                        sleep(delay)
-                        continue
-                    if response.status_code != 200:
-                        raise Unavailable(f"Provider returned HTTP {response.status_code}")
-                    raw = bytearray()
-                    for chunk in response.iter_bytes():
-                        raw.extend(chunk)
-                        if len(raw) > 65536:
-                            raise Unavailable("Provider response exceeded the limit")
-                    result = json.loads(raw, object_pairs_hook=unique_reply)
-                    if endpoint == GROK and (result.get("status") != "completed" or
-                                             result.get("usage", {}).get("num_server_side_tools_used", 0)):
-                        raise Unavailable("Incomplete response or hosted tool")
-                    return result
+                    self._pace(deadline)
+                start = monotonic()
+                timeout = 90 if endpoint == GROK else 10
+                if deadline:
+                    if start >= deadline:
+                        raise Unavailable("Review deadline reached")
+                    timeout = min(timeout, deadline - start)
+                status = 0
+                try:
+                    with self.client.stream("POST", endpoint, json=body, timeout=timeout,
+                                            headers={"Authorization": "Bearer " + self.keys[endpoint]}) as response:
+                        status = response.status_code
+                        if status == 429 and endpoint == GROK:
+                            header = response.headers.get("retry-after", "")
+                            delay = 61
+                            try:
+                                seconds = int(header) if header.isdigit() else parsedate_to_datetime(header).timestamp() - time()
+                                delay = max(delay, seconds)
+                            except (TypeError, ValueError, OverflowError):
+                                pass
+                            if delay > 420:
+                                raise Unavailable("Grok backoff exceeds the workflow time limit")
+                            with self.pacing_lock:
+                                self.next = max(self.next, monotonic() + delay)
+                            if not attempt:
+                                if retry:
+                                    retry(delay)
+                                continue
+                        if status != 200:
+                            raise Unavailable(f"Provider returned HTTP {status}")
+                        raw = bytearray()
+                        for chunk in response.iter_bytes():
+                            raw.extend(chunk)
+                            if len(raw) > 65536:
+                                raise Unavailable("Provider response exceeded the limit")
+                        result = json.loads(raw, object_pairs_hook=unique_reply)
+                        if endpoint == GROK and (result.get("status") != "completed" or
+                                                 result.get("usage", {}).get("num_server_side_tools_used", 0)):
+                            raise Unavailable("Incomplete response or hosted tool")
+                        return result
+                finally:
+                    if log and endpoint == GROK:
+                        log("workflow", "grok_request", {
+                            "effort": body["reasoning"]["effort"], "http_status": status,
+                            "wait_ms": round(1000 * (start - queued)), "request_ms": round(1000 * (monotonic() - start))})
         except (httpx.HTTPError, ValueError, TypeError) as exc:
             raise Unavailable("Provider unavailable or invalid response") from exc
 
     def choose(self, instructions, messages, tools, retry=None):
         """Let Grok select one local function and supply its arguments."""
+        task = tools[0]["name"] if len(tools) == 1 and tools[0]["name"] in EFFORT else "investigate"
         body = dict(model=self.model, input=messages, instructions=instructions, store=False,
-                    parallel_tool_calls=False, max_output_tokens=2600, reasoning={"effort": "high"},
+                    parallel_tool_calls=False, max_output_tokens=2600, reasoning={"effort": EFFORT[task]},
                     tools=tools, tool_choice="required")
         start = monotonic()
         reply = self.request(GROK, body, retry)
@@ -158,7 +196,7 @@ class Provider:
 
     def grok(self, instructions, messages, *, tool=None, fields=None, retry=None):
         body = dict(model=self.model, input=messages, instructions=instructions, store=False,
-                    parallel_tool_calls=False, max_output_tokens=1100, reasoning={"effort": "high"})
+                    parallel_tool_calls=False, max_output_tokens=1100, reasoning={"effort": EFFORT[tool or "recommend"]})
         if tool:
             body.update(tools=[dict(type="function", name=tool, strict=True, parameters=fields)],
                         tool_choice={"type": "function", "name": tool})

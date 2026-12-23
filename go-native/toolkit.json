@@ -1,4 +1,13 @@
 {
+  "effort": {
+    "select_fields": "low",
+    "get_validation_snapshot": "low",
+    "map_layout": "medium",
+    "extract_invoice": "medium",
+    "investigate": "low",
+    "recommend": "medium",
+    "critique_decision": "medium"
+  },
   "document": {
     "type": "function",
     "name": "extract_invoice",

@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -23,6 +24,8 @@ var callIDPattern = regexp.MustCompile(`^[a-zA-Z0-9_-]{1,160}$`)
 
 type grokResponse struct {
 	retryAfter time.Duration
+	wait       time.Duration
+	httpStatus int
 	Status     string     `json:"status"`
 	Model      string     `json:"model"`
 	Output     []grokItem `json:"output"`
@@ -95,9 +98,47 @@ type grokReviewer struct {
 
 func (*grokReviewer) name() string { return "grok_approval_reviewer" }
 
+type requestPacer struct {
+	mu   sync.Mutex
+	next time.Time
+}
+
+func (p *requestPacer) deferUntil(t time.Time) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if t.After(p.next) {
+		p.next = t
+	}
+}
+
+func (p *requestPacer) acquire(ctx context.Context, gap time.Duration) error {
+	for {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		p.mu.Lock()
+		now := time.Now()
+		delay := p.next.Sub(now)
+		if delay <= 0 {
+			p.next = now.Add(gap)
+			p.mu.Unlock()
+			return nil
+		}
+		p.mu.Unlock()
+		if end, ok := ctx.Deadline(); ok && now.Add(delay).After(end) {
+			return errors.New("review deadline cannot accommodate the next request")
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(delay):
+		}
+	}
+}
+
 func newGrokClient(key string, interval time.Duration) grokPost {
-	// One active agent run per server. Keep pacing across successive runs.
-	var next time.Time
+	// Only request starts share a clock. Never hold the mutex across I/O or sleep.
+	var pacing requestPacer
 	transport := http.DefaultTransport.(*http.Transport).Clone()
 	transport.Proxy = nil
 	client := &http.Client{
@@ -109,14 +150,12 @@ func newGrokClient(key string, interval time.Duration) grokPost {
 	}
 	post := func(ctx context.Context, payload map[string]any) (grokResponse, error) {
 		var result grokResponse
-		if wait := time.Until(next); wait > 0 {
-			select {
-			case <-ctx.Done():
-				return result, ctx.Err()
-			case <-time.After(wait):
-			}
+		queued := time.Now()
+		err := pacing.acquire(ctx, interval)
+		result.wait = time.Since(queued)
+		if err != nil {
+			return result, err
 		}
-		next = time.Now().Add(interval)
 		request, err := http.NewRequestWithContext(ctx, http.MethodPost, grokEndpoint, bytes.NewReader(mustJSON(payload)))
 		if err != nil {
 			return result, err
@@ -128,12 +167,14 @@ func newGrokClient(key string, interval time.Duration) grokPost {
 			return result, errors.New("Grok transport failed or reached its time limit")
 		}
 		defer reply.Body.Close()
+		result.httpStatus = reply.StatusCode
 		if reply.StatusCode == http.StatusTooManyRequests {
 			if seconds, e := strconv.Atoi(reply.Header.Get("Retry-After")); e == nil && seconds > 0 {
 				result.retryAfter = time.Duration(min(seconds, 421)) * time.Second
 			} else if at, e := http.ParseTime(reply.Header.Get("Retry-After")); e == nil {
 				result.retryAfter = time.Until(at)
 			}
+			pacing.deferUntil(time.Now().Add(max(time.Second*61, result.retryAfter)))
 			return result, errRateLimited
 		}
 		if reply.StatusCode != http.StatusOK {
@@ -159,8 +200,12 @@ func (r *grokReviewer) recommend(in invoice, findings, policy []finding) draft {
 	if parent == nil {
 		parent = context.Background()
 	}
-	ctx, cancel := context.WithTimeout(parent, 4*time.Minute)
-	defer cancel()
+	ctx := parent
+	if _, bounded := parent.Deadline(); !bounded {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(parent, 4*time.Minute)
+		defer cancel()
+	}
 	result := draft{Recommendation: "hold", Endpoint: grokEndpoint}
 	saveFailure := func(err error) draft {
 		r.err = err
@@ -183,7 +228,7 @@ func (r *grokReviewer) recommend(in invoice, findings, policy []finding) draft {
 		"model": r.model, "instructions": system, "input": []any{user},
 		"tools": []any{tool}, "tool_choice": map[string]string{"type": "function", "name": snapshotTool},
 		"store": false, "parallel_tool_calls": false, "max_output_tokens": 1100,
-		"reasoning": map[string]string{"effort": "high"},
+		"reasoning": map[string]string{"effort": kit.Effort[snapshotTool]},
 	}
 	first, err := r.post(ctx, payload)
 	if err != nil {
@@ -216,6 +261,7 @@ func (r *grokReviewer) recommend(in invoice, findings, policy []finding) draft {
 		map[string]string{"type": "function_call_output", "call_id": call.CallID, "output": string(mustJSON(facts))},
 	}
 	payload["tool_choice"] = "none"
+	payload["reasoning"] = map[string]string{"effort": kit.Effort["recommend"]}
 	payload["text"] = map[string]any{"format": map[string]any{
 		"type": "json_schema", "name": "approval_recommendation", "strict": true,
 		"schema": map[string]any{

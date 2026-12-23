@@ -5,6 +5,11 @@ from pathlib import Path
 import sqlite3
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
+from http.client import HTTPConnection
+from http.server import ThreadingHTTPServer
+from queue import Queue
+from threading import Event, Thread
 from unittest.mock import patch
 
 from invoice_demo.agents import AgentRun
@@ -62,10 +67,70 @@ class Agents(unittest.TestCase):
         self.store = Store(Path(self.work.name) / "test.db")
         self.addCleanup(self.store.close)
 
+    def test_independent_live_requests_overlap_and_cannot_repeat_a_file(self):
+        from invoice_demo import dashboard
+
+        servers, arrived, release = Queue(), Queue(), Event()
+
+        class Delayed(Scripted):
+            def request(self, endpoint, body, retry=None):
+                arrived.put(True)
+                release.wait(8)
+                raise Unavailable("Controlled provider interruption")
+
+        def bind(*args):
+            server = ThreadingHTTPServer(*args)
+            servers.put(server)
+            return server
+
+        with patch.object(dashboard, "ThreadingHTTPServer", bind), patch.dict(
+                os.environ, INVOICE_INBOX=self.work.name + "/inbox"):
+            desk = Thread(target=dashboard.serve, args=(Path(self.work.name) / "test.db", 0, Delayed()), daemon=True)
+            desk.start()
+            server = servers.get(timeout=5)
+
+            def request(file, progress=False):
+                conn = HTTPConnection(*server.server_address, timeout=6)
+                try:
+                    if progress:
+                        conn.request("GET", "/api/progress?fixture=" + file)
+                    else:
+                        conn.request("POST", "/api/runs/grok", json.dumps(dict(fixture=file)),
+                                     {"Content-Type": "application/json"})
+                    response = conn.getresponse()
+                    return response.status, response.read()
+                finally:
+                    conn.close()
+
+            files = ("invoice_1001.txt", "invoice_1002.txt")
+            try:
+                with ThreadPoolExecutor(2) as pool:
+                    runs = [pool.submit(request, name) for name in files]
+                    try:
+                        for _ in runs:
+                            arrived.get(timeout=4)
+                        self.assertEqual(request(files[0])[0], 409)
+                        for file in files:
+                            self.assertIn("document_registered", json.loads(request(file, True)[1]))
+                        self.assertEqual(json.loads(request("", True)[1]), [])
+                    finally:
+                        release.set()
+                    for run, expected in zip(runs, ("needs_review", "rejected")):
+                        status, body = run.result()
+                        self.assertEqual(status, 201, body)
+                        self.assertEqual(json.loads(body)["status"], expected)
+                        self.assertIsNone(json.loads(body)["receipt"])
+                    self.assertEqual(self.store.db.execute("SELECT COUNT(*) FROM payments").fetchone()[0], 0)
+            finally:
+                server.shutdown()
+                desk.join(4)
+
     def test_model_requests_scoped_refresh(self):
         fake = Scripted("refresh")
         row = AgentRun(self.store, fake).run(SAMPLES / "invoice_1001.txt")
         self.assertEqual(row["status"], "paid")
+        self.assertEqual([b["reasoning"]["effort"] for b in fake.body[:6]],
+                         ["low", "low", "low", "low", "medium", "medium"])
         calls = fake.calls
         self.assertEqual({t["name"] for t in fake.body[1]["tools"]},
                          {"read_inventory", "read_receipts", "read_source", "read_purchase_order"})
@@ -112,7 +177,7 @@ class Agents(unittest.TestCase):
         self.assertEqual(row["status"], "paid")
 
     def test_new_invoice_reaches_agent_and_checks_order(self):
-        for po, expected in (("PO-99", "rejected"), ("PO-41", "paid")):
+        for po, expected in (("PO-99", "needs_review"), ("PO-41", "paid")):
             path = Path(self.work.name) / (po + ".txt")
             path.write_bytes(verified(SAMPLES / "invoice_1001.txt")[0] + f"\nPurchase order: {po}".encode())
             fake = Scripted()
@@ -258,7 +323,7 @@ class IntakeAgentTests(unittest.TestCase):
     def test_independent_challenge_must_use_the_actual_source(self):
         legitimate="Only the duplicate copy was cancelled. The original remains payable."
         for n,note,quote,expected in [(8404,legitimate,legitimate,"paid"),
-                                      (8405,"This amount was settled yesterday.",legitimate,"rejected")]:
+                                      (8405,"This amount was settled yesterday.",legitimate,"needs_review")]:
             row,events=self.review(n,250,note,dispute="dismissed",quote=quote)
             self.assertEqual(row["status"],expected,row["findings"])
             self.assertEqual(events.count("challenge_routed"),1)

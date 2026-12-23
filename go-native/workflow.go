@@ -454,9 +454,6 @@ func (db *database) finishReview(doc document, reasoner string, findings []findi
 	if doc.err != nil {
 		result.Reviewer = reasoner
 		result.Status = "needs_review"
-		if reasoner == "grok_agents" && !reviewOnly {
-			result.Status = "rejected"
-		}
 		result.Findings = findings
 		return result, db.save(result)
 	}
@@ -537,9 +534,6 @@ func (db *database) writeDecision(result *outcome, reasoner string, proposal dra
 			result.Status = "needs_review"
 			result.Findings = append(result.Findings, finding{"stock_changed", "Inventory, payee or delivery changed. Revalidate the evidence.", "review"})
 		}
-	}
-	if result.Status == "needs_review" && reasoner == "grok_agents" && !reviewOnly && !proposal.Failed {
-		result.Status = "rejected"
 	}
 	if err := db.audit(result.RunID, "approval", "proposal", struct {
 		Reasoner string `json:"reasoner"`

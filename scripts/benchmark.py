@@ -51,7 +51,7 @@ def measure(command, cwd, directory, expected, domain, repetition):
     # Seed independent orders and goods receipts outside the timed interval.
     schema = Path(__file__).resolve().parents[1] / "go-native" / "ledger.sql"
     with sqlite3.connect(db) as ledger:
-        ledger.executescript(schema.read_text())
+        ledger.executescript(schema.read_text() + "\n" + schema.with_name("demo.sql").read_text())
         for g in range(len(expected) // 12):
             for i in range(1, 11):
                 no = f"INV-{g * 12 + i + 20_000}"

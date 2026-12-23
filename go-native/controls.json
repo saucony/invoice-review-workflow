@@ -1,4 +1,5 @@
 {
+  "source_uncertainty":"Unverified branch or address. Resolve the legal entity before matching this invoice.",
   "unknown_supplier":"Resolve this supplier against the approved directory before payment.",
   "supplier_disabled":"The supplier is suspended. Verify its payee independently.",
   "order_disputed":"Procurement has not released a current revision. Reconcile the order.",

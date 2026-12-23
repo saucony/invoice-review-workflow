@@ -91,7 +91,7 @@ func (a *agentRun) tool(ctx context.Context, system, name string, args map[strin
 	}
 	reply, err := a.post(ctx, map[string]any{
 		"model": a.model, "instructions": system, "input": input, "store": false, "parallel_tool_calls": false,
-		"max_output_tokens": 1100, "reasoning": map[string]string{"effort": "high"},
+		"max_output_tokens": 1100, "reasoning": map[string]string{"effort": kit.Effort[name]},
 		"tools":       []any{map[string]any{"type": "function", "name": name, "strict": true, "parameters": args}},
 		"tool_choice": map[string]string{"type": "function", "name": name},
 	})

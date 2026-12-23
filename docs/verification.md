@@ -2,9 +2,22 @@
 
 ## Live agent evidence
 
-The [replacement invoice](../examples/distill.txt) arrived as prose. In the [recorded Python review](traces/python-9182.json), Grok extracted the fields with source references, checked WidgetA, searched for a prior payment, reread the email and looked for both order and delivery records. The analyst cleared the invoice, the VP approved it and the critic concurred. SQLite issued one $250 mock receipt. Run `python3 scripts/check_trace.py` from the repository root to check the source digest, eight request and result pairs, handoffs and receipt.
+The [replacement invoice](../examples/distill.txt) arrived as prose. In the [recorded Python review](traces/python-9182.json), Grok extracted one line item, read WidgetA stock and searched for a prior payment using INV-9182. Jev checked the source and the payment language. The VP approved $250 and the critic concurred. SQLite issued one mock receipt.
 
-The [Go review](traces/go-9183.json) shows why a clear analyst report and an approved payment are separate states. For the [$10,800 equipment order](../examples/equipment.json), the VP asked for a fresh quantity and price check. The critic concurred. The second report confirmed the total and stock using three new reads. The checker follows the question into the referral and verifies all twelve call pairs. The ten-minute review window expired during the final approval, leaving the invoice on hold with no receipt. The Go host now allows fifteen minutes for live review.
+The [$10,800 equipment order](../examples/equipment.json) requires extra scrutiny. In the [Go recording](traces/go-9183.json), the VP requested a second look at price and inventory. The analyst reread stock, the original document and the order lookup. The updated report confirmed three items at $3,600 each and five in stock. The second VP review and critique cleared one mock receipt.
+
+Run `python3 scripts/check_trace.py` from the repository root. It checks source digests, tool request/result IDs, handoffs, critique and settlement. For the high-value payment it also follows the referral into a second round of evidence and approval.
+
+### Where the time went
+
+| Recorded run | Grok HTTP attempts | Time in requests | Pacing and retries | Jev | First to last event |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Python · INV-9182 | 7 | 45.84 s | 156.76 s | 0.23 s | 202.87 s |
+| Go · INV-9183 | 13 | 52.57 s | 340.81 s | Skipped | 394.46 s |
+
+Both live examples used `GROK_MIN_INTERVAL_SECONDS=32` to space request starts. The default is zero. All 20 requests returned HTTP 200. Request times include networking. Local processing and rounding account for the remaining time. Do not add tool durations to request times because they overlap. A VP lookup and recommendation use two HTTP requests for one linked tool call. These are different invoices with different tools and review rounds. They cannot measure a language speedup or savings from Jev.
+
+The [earlier high-value run](https://github.com/saucony/invoice-review-workflow/blob/3c5fb0c0629fd934d8aff51afa4b6dd556835ffe/docs/traces/go-9183.json) reached its ten-minute deadline after the second analyst report and stayed unpaid. Both hosts now allow 15 minutes. The new review finished within the previous window. Request pacing, effort and the tools chosen all varied between runs.
 
 The [Python](../tests/test_autonomy.py) and [Go](../go-native/autonomy_test.go) tests exercise a different path with controlled model responses. A critic challenges a proposed approval, the analyst looks up a prior receipt and the VP revises the recommendation. Both hosts preserve a specific VP objection when the amount also exceeds $10,000. Additional tests exercise extraction after arithmetic feedback, invented amounts and a Jev disagreement that changes what evidence the analyst must read.
 
@@ -116,6 +129,10 @@ On a separate image-only copy, [Tesseract layout mode](https://tesseract-ocr.git
 
 ## Rules benchmark
 
+A new run with 3,600 generated invoices finished in 1.8913 s and 1.9335 s with Go, and 1.6799 s and 1.6265 s with Python. Each run produced 2,100 mock receipts, 300 reuses, 900 holds and 300 rejections. This measures local batch processing only. Go provides a second service implementation and cross-host replay checks. Keeping both hosts means maintaining two sets of adapters and proving the same payment behavior on every change.
+
+### Earlier batch measurements
+
 These trials include the additional input checks. Other regression tests ran during part of this measurement, including the slowest Go trial. [The benchmark](../scripts/benchmark.py) generates the same files for both CLIs, runs Go first and then reverses the order, and uses a fresh SQLite database each time. It checks every source decision and the number and uniqueness of mock receipts before reporting a trial. The measurements include process startup, file reads, parsing, local policy, SQLite commits and JSON trace output. They exclude fixture generation, compilation, verification, OCR, graph and provider calls. Network access was disabled.
 
 | Documents | Go first | Python second | Python first | Go second |
@@ -138,7 +155,7 @@ Both INV-1012 formats account for the difference. Independent arithmetic permits
 
 ## Release checks and benchmark environment
 
-The four-role build passed 19 Go tests under the race detector and 35 Python tests. A prior clean export also passed Go vet, cross-runtime proofs in both directions with provider access disabled, both local HTTP services and the six-field OCR comparison. The [verification commands](../README.md#verify) also cover intake from files and SQLite, including cancellation while a review is running. The original 20 inputs yielded identical financial versions across hosts, five distinct receipts and no unconsumed approvals. Four simultaneous reviews on a new ledger, two per host, produced one $5,000 receipt and three reuses. In a separate test, reducing the received quantity from seven to four after approval blocked payment. Reinstating the delivery and running a fresh review issued one receipt. The PDF replay reused it.
+The four-role build passed 20 Go tests under the race detector and 40 Python tests. Both desks admitted two concurrent invoices during a simulated provider interruption and refused a duplicate launch. The clean invoice stayed unpaid for review and the shortage remained a rejection. A prior clean export also passed Go vet, cross-runtime proofs in both directions with provider access disabled, both local HTTP services and the six-field OCR comparison. The [verification commands](../README.md#verify) also cover intake from files and SQLite, including cancellation while a review is running. The original 20 inputs yielded identical financial versions across hosts, five distinct receipts and no unconsumed approvals. Four simultaneous reviews on a new ledger, two per host, produced one $5,000 receipt and three reuses. In a separate test, reducing the received quantity from seven to four after approval blocked payment. Reinstating the delivery and running a fresh review issued one receipt. The PDF replay reused it.
 
 The measured builds used Go 1.27.5 with SQLite 3.55.0 and CPython 3.13.11 with SQLite 3.51.2. Go 1.25.0 also passed a separate build and cross-runtime receipt smoke test. The [hash lock](../requirements.lock) includes LangGraph 1.3.3, langchain-core 1.9.5 and HTTPX 0.29.0. The resolver used a seven-day release-age cutoff for Python packages. Newer same-week builds were intentionally excluded.
 

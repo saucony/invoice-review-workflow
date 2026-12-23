@@ -22,9 +22,9 @@ func TestAdaptiveAgentReviews(t *testing.T) {
 		{"invoice at limit", "", "", "", "paid", 10000, 1, 1, false},
 		{"invoice above limit", "", "", "", "paid", 10000.01, 2, 1, false},
 		{"dismiss with quotation", clarification, "", "", "paid", 250, 2, 1, true},
-		{"quotation absent", "Settled yesterday.", "", "", "rejected", 250, 2, 1, true},
+		{"quotation absent", "Settled yesterday.", "", "", "needs_review", 250, 2, 1, true},
 		{"unfamiliar metadata", "", "office", "metadata", "paid", 250, 1, 1, false},
-		{"duplicate total", "", "balance_due", "total", "rejected", 250, 0, 0, false},
+		{"duplicate total", "", "balance_due", "total", "needs_review", 250, 0, 0, false},
 		{"independent amount reread", "Bank details unchanged.", "", "", "paid", 250, 1, 2, false},
 	}
 	for _, tc := range cases {

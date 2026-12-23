@@ -26,6 +26,7 @@ type functionSpec struct {
 }
 
 var kit struct {
+	Effort           map[string]string
 	Reads            []functionSpec
 	Document, Critic functionSpec
 }
@@ -48,8 +49,12 @@ func (a *agentRun) choose(ctx context.Context, system string, input []any, choic
 	for i, t := range choices {
 		offered[i] = map[string]any{"type": "function", "name": t.Name, "description": t.Description, "parameters": t.Parameters, "strict": true}
 	}
+	task := "investigate"
+	if len(choices) == 1 && (choices[0].Name == kit.Critic.Name || choices[0].Name == kit.Document.Name) {
+		task = choices[0].Name
+	}
 	r, err := a.post(ctx, map[string]any{"model": a.model, "instructions": system, "input": input,
-		"store": false, "parallel_tool_calls": false, "max_output_tokens": 2600, "reasoning": map[string]string{"effort": "high"},
+		"store": false, "parallel_tool_calls": false, "max_output_tokens": 2600, "reasoning": map[string]string{"effort": kit.Effort[task]},
 		"tools": offered, "tool_choice": "required"})
 	if err != nil {
 		return call, nil, err

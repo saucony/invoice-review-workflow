@@ -86,6 +86,32 @@ class AutonomyTests(unittest.TestCase):
         self.assertEqual([e["detail"]["status"] for e in events if e["event"] == "extract_invoice"],
                          ["repair", "verified"])
 
+    def test_currency_prefix_must_match_the_original(self):
+        from agents.document import verify
+
+        fields = deepcopy(SOURCE)
+        fields["lines"][0]["unit_price"] = "USD 125.00"
+        fields["total"] = "USD 250.00"
+        text = MESSAGE.read_text()
+        self.assertEqual(verify(text, fields)["invoice"]["total_cents"], 25000)
+        self.assertIsNone(verify(text.replace("USD 125.00", "-USD 125.00"), fields)["invoice"])
+        fields["total"] = "$250.00"
+        self.assertIsNone(verify(text, fields)["invoice"])
+
+    def test_prospective_terms_never_hide_current_charges(self):
+        from agents.document import verify
+
+        text = MESSAGE.read_text()
+        for note in ("Free shipping over $500.", "Free shipping on orders above USD 1,000",
+                     "$50 late fee if paid after the due date."):
+            with self.subTest(note=note):
+                checked = verify(text + note, SOURCE)
+                self.assertEqual(checked["invoice"]["total_cents"], 25000, checked["feedback"])
+        for note in ("$50 late fee", "Late fee $125", "Free shipping over $500. Balance due $125",
+                     "Extra charge $ 50", "Balance due USD 125.00", "Total $250.001"):
+            with self.subTest(note=note):
+                self.assertIsNone(verify(text + note, SOURCE)["invoice"])
+
     def test_invented_amount_never_reaches_payment(self):
         wrong = dict(SOURCE, total="998.50")
         row, _, events = self.run_case([("extract_invoice", wrong)] * 2)
@@ -110,7 +136,7 @@ class AutonomyTests(unittest.TestCase):
     def test_high_value_hold_preserves_specific_objection(self):
         objection = "Verify the earlier unpaid invoice"
         row, agent, events = self.run_case([SELECT, INVENTORY, REPORT, *vp("hold", objection), critic()], HIGH, .01)
-        self.assertEqual(row["status"], "rejected")
+        self.assertEqual(row["status"], "needs_review")
         self.assertFalse(row["receipt"])
         self.assertFalse(agent.judgments)
         self.assertNotIn("vp_scrutiny", [e["event"] for e in events])

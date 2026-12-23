@@ -60,7 +60,7 @@ func TestVPRefreshAndMidReviewStockChange(t *testing.T) {
 		return out, err
 	}
 	got, f, err := a.run(context.Background(), false)
-	if err != nil || f != nil || reads != 2 || decisions != 2 || got.Status != "rejected" || len(got.Findings) != 1 || got.Findings[0].Code != "stock_changed" || got.Receipt != nil || countRows(t, db, "SELECT count(*) FROM payments") != 0 || countRows(t, db, "SELECT count(*) FROM approvals WHERE available=1") != 0 {
+	if err != nil || f != nil || reads != 2 || decisions != 2 || got.Status != "needs_review" || len(got.Findings) != 1 || got.Findings[0].Code != "stock_changed" || got.Receipt != nil || countRows(t, db, "SELECT count(*) FROM payments") != 0 || countRows(t, db, "SELECT count(*) FROM approvals WHERE available=1") != 0 {
 		t.Fatal("late change defeated the payment gate", reads, decisions, err, f, got.Findings)
 	}
 }

@@ -32,6 +32,7 @@ class Invoice:
     revision: str = ""
     source_warnings: tuple[str, ...] = ()
     purchase_order: str = ""
+    vendor_address: str = ""
 
 
 @dataclass(frozen=True)

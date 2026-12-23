@@ -16,13 +16,12 @@ import (
 //go:embed source_policy.json
 var sourcePolicy []byte
 var rules struct {
-	Cancelled, Unchanged, Voided, Sensitive, Pressure, Branch, Dates, Tax, Charges, Mixed, Repeated, Partial string
-	Reference, Ambiguous, Unclear, References                                                                string
-	OrderLabel                                                                                               string `json:"order_label"`
-	OrderValue                                                                                               string `json:"order_value"`
-	MoneySummary                                                                                             string `json:"money_summary"`
-	XML                                                                                                      map[string][]string
-	Addresses                                                                                                map[string]string
+	Cancelled, Unchanged, Voided, Sensitive, Pressure, Dates, Tax, Charges, Mixed, Repeated, Partial string
+	Reference, Ambiguous, Unclear, References                                                        string
+	OrderLabel                                                                                       string `json:"order_label"`
+	OrderValue                                                                                       string `json:"order_value"`
+	MoneySummary                                                                                     string `json:"money_summary"`
+	XML                                                                                              map[string][]string
 }
 var cancelled, unchanged, pressure, orderRef, orderLabel, orderValue, moneySummary, ambiguous *regexp.Regexp
 
@@ -209,13 +208,7 @@ func guard(in invoice, source, issued, rate, address string, text bool) (invoice
 		}
 		in.PurchaseOrder = "PO-" + refs[0]
 	}
-	vendor := strings.Join(strings.Fields(strings.ToLower(in.Vendor)), " ")
-	if canonical, ok := aliases[vendor]; ok {
-		vendor = canonical
-	}
-	if address != "" && rules.Addresses[vendor] != address {
-		warn(rules.Branch)
-	}
+	in.VendorAddress = address
 	if text {
 		if m := issueLabel.FindStringSubmatch(source); len(m) > 0 {
 			issued = numericYear.ReplaceAllStringFunc(strings.TrimSpace(m[1]), func(s string) string { return strings.ReplaceAll(s, "O", "0") })

@@ -118,6 +118,8 @@ def parse_json(text: str) -> Invoice:
         if vendor.keys() - {"name", "address"}:
             raise ParseError("Unsupported supplier fields")
         address = vendor.get("address")
+        if address is not None and not isinstance(address, str):
+            raise ParseError("Malformed supplier address")
         vendor = vendor.get("name")
     if not isinstance(vendor, str) or not isinstance(doc.get("invoice_number"), str):
         raise ParseError("Malformed supplier or invoice number")

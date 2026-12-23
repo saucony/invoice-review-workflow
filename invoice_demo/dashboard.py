@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections import Counter
 from contextlib import closing
 from html import escape
+from uuid import uuid4
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import hashlib
@@ -419,8 +420,10 @@ def detail(row: dict, trace: list[dict], alternatives: list[dict] | None = None,
 
 def serve(db_path: Path, port: int, provider=None) -> None:
     assets = {"/review.css": "text/css", "/review.js": "text/javascript"}
-    live_lock, workers = Lock(), BoundedSemaphore(3)
+    # Only the in-flight index is locked. Each review owns its SQLite connection.
+    index_lock, workers = Lock(), BoundedSemaphore(3)
     active = {}
+    inbox_progress = {}
 
     class Handler(BaseHTTPRequestHandler):
         def setup(self):
@@ -463,7 +466,13 @@ def serve(db_path: Path, port: int, provider=None) -> None:
                 self.respond(200,"application/json",json.dumps(rows).encode())
                 return
             if target.path == "/api/progress":
-                run_id = active.get("id")
+                fixture = parse_qs(target.query).get("fixture", [""])[0]
+                with index_lock:
+                    run_id = active.get(fixture)
+                    if not fixture:
+                        ids = [*active.values(), inbox_progress.get("id")]
+                        ids = [i for i in ids if i]
+                        run_id = ids[0] if len(ids) == 1 else None
                 with closing(Store(db_path)) as store:
                     events = [e["event"] for e in store.trace(run_id)] if run_id else []
                 self.respond(200, "application/json", json.dumps(events).encode())
@@ -595,18 +604,26 @@ def serve(db_path: Path, port: int, provider=None) -> None:
                 self.respond(400, "text/plain", b"Invalid sample request")
                 return
             live = route == "/runs/grok"
-            lock = live_lock if live else workers
-            if not lock.acquire(blocking=False):
-                self.respond(409, "text/plain", b"A review is in progress")
+            if not workers.acquire(blocking=False):
+                self.respond(409, "text/plain", b"Three reviews are running. Try again shortly.")
                 return
+            run_id = None
+            if live:
+                with index_lock:
+                    if chosen not in active:
+                        run_id = active[chosen] = uuid4().hex
+                if not run_id:
+                    workers.release()
+                    self.respond(409, "text/plain", b"This invoice is already under review.")
+                    return
             try:
                 with closing(Store(db_path)) as store:
                     if route == "/runs":
                         pins = fixtures()
                         results = Workflow(store).run(sorted(pins), review_only=skip, fixture_digests=pins)
                     else:
-                        run = AgentRun(store, provider if route == "/runs/grok" else None, progress=active if live else None)
-                        results = [run.run(known[chosen], skip)]
+                        run = AgentRun(store, provider if live else None)
+                        results = [run.run(known[chosen], skip, run_id=run_id)]
                     if api:
                         for result in results:
                             result["trace"] = store.trace(result["run_id"])
@@ -618,8 +635,9 @@ def serve(db_path: Path, port: int, provider=None) -> None:
                 self.respond(422, "text/plain", b"Review could not complete. Check source and ledger.")
             finally:
                 if live:
-                    active.clear()
-                lock.release()
+                    with index_lock:
+                        active.pop(chosen, None)
+                workers.release()
 
     # The very first GET may be an inbox poll before the worker has opened SQLite.
     with closing(Store(db_path)):
@@ -627,7 +645,7 @@ def serve(db_path: Path, port: int, provider=None) -> None:
     with ThreadingHTTPServer(("127.0.0.1", port), Handler) as server:
         from .inbox import run_python
         stop = Event()
-        watcher = Thread(target=run_python,args=(db_path,provider,live_lock,active,stop),daemon=True)
+        watcher = Thread(target=run_python,args=(db_path,provider,inbox_progress,stop),daemon=True)
         watcher.start()
         print(f"Invoice review at http://127.0.0.1:{server.server_port}/", flush=True)
         try:

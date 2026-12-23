@@ -13,6 +13,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 func testStore(t *testing.T) *database {
@@ -232,7 +233,7 @@ func TestLiveRoutePreservesAnUnprocessedCompetingVersion(t *testing.T) {
 	if err := json.Unmarshal(reply.Body.Bytes(), &result); err != nil || reply.Code != http.StatusCreated {
 		t.Fatalf("expected a live review outcome, got %d: %s", reply.Code, reply.Body.String())
 	}
-	if result.Status != "rejected" || result.Reviewer != "grok_agents" || result.Receipt != nil {
+	if result.Status != "needs_review" || result.Reviewer != "grok_agents" || result.Receipt != nil {
 		t.Fatalf("a model approval must not pay a disputed invoice: %#v", result)
 	}
 	caseView, err := db.runReview(result.RunID)
@@ -245,8 +246,8 @@ func TestLiveRoutePreservesAnUnprocessedCompetingVersion(t *testing.T) {
 	failReconsideration = true
 	reply = request()
 	if err := json.Unmarshal(reply.Body.Bytes(), &result); err != nil || reply.Code != http.StatusCreated ||
-		result.Status != "rejected" || result.Receipt != nil {
-		t.Fatalf("the disputed invoice must be rejected after a reconsideration error: %d %s", reply.Code, reply.Body.String())
+		result.Status != "needs_review" || result.Receipt != nil {
+		t.Fatalf("the disputed invoice must stay on hold after a reconsideration error: %d %s", reply.Code, reply.Body.String())
 	}
 	caseView, err = db.runReview(result.RunID)
 	if err != nil || caseView.Proposal == nil || caseView.Proposal.Recommendation != "hold" ||
@@ -302,5 +303,69 @@ func TestVPReviewStartsAboveTenThousand(t *testing.T) {
 	}
 	if got := countRows(t, db, "SELECT count(*) FROM payments"); got != 0 {
 		t.Fatalf("review-only boundary test recorded %d mock payments", got)
+	}
+}
+
+func TestParallelLiveFiles(t *testing.T) {
+	db := testStore(t)
+	fixtures, err := fixtureManifest()
+	if err != nil {
+		t.Fatal(err)
+	}
+	app := &reviewServer{db: db, model: "grok-test", fixtures: fixtures,
+		paths: slices.Sorted(maps.Keys(fixtures)), slots: make(chan struct{}, 3)}
+	arrived, release := make(chan string, 3), make(chan struct{})
+	app.post = func(_ context.Context, body map[string]any) (grokResponse, error) {
+		arrived <- body["reasoning"].(map[string]string)["effort"]
+		select {
+		case <-release:
+		case <-time.After(8 * time.Second):
+		}
+		return grokResponse{}, errors.New("controlled provider interruption")
+	}
+	submit := func(file string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest(http.MethodPost, "/api/runs/grok", strings.NewReader(fmt.Sprintf("{\"fixture\":%q}", file)))
+		r.Header.Set("Content-Type", "application/json")
+		w := httptest.NewRecorder()
+		app.create(w, r)
+		return w
+	}
+	results := make(chan *httptest.ResponseRecorder, 2)
+	files := []string{"invoice_1001.txt", "invoice_1002.txt"}
+	for _, file := range files {
+		go func(name string) { results <- submit(name) }(file)
+	}
+	defer func() {
+		close(release)
+		want := map[string]string{files[0]: "needs_review", files[1]: "rejected"}
+		for range files {
+			got := <-results
+			var row tracedOutcome
+			if got.Code != 201 || json.Unmarshal(got.Body.Bytes(), &row) != nil || row.Receipt != nil || row.Status != want[row.Source] {
+				t.Errorf("interruption got %d for %s, status %q", got.Code, row.Source, row.Status)
+			}
+			delete(want, row.Source)
+		}
+	}()
+	for range files {
+		select {
+		case effort := <-arrived:
+			if effort != "low" {
+				t.Errorf("extraction effort %q", effort)
+			}
+		case <-time.After(5 * time.Second):
+			t.Fatal("two independent requests never overlapped")
+		}
+	}
+	if got := submit(files[0]); got.Code != http.StatusConflict {
+		t.Errorf("duplicate got %d", got.Code)
+	}
+	for _, name := range []string{files[0], files[1], ""} {
+		w := httptest.NewRecorder()
+		app.progress(w, httptest.NewRequest(http.MethodGet, "/api/progress?fixture="+name, nil))
+		var events []string
+		if json.Unmarshal(w.Body.Bytes(), &events) != nil || slices.Contains(events, "document_registered") != (name != "") {
+			t.Errorf("progress for %q was %s", name, w.Body.String())
+		}
 	}
 }

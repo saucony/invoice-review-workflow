@@ -1,6 +1,6 @@
 # Acme Payables
 
-A supplier sends a replacement copy of a bill. Has it already been paid? In this [six-line email](examples/distill.txt), the invoice number, quantities and total are embedded in prose. Grok extracted the fields, chose to check receipt history, read the original email again and inspected the order. The analyst found **15 units available for 2 requested** and **no prior payment**. The VP approved $250, the critic agreed, and SQLite committed one mock receipt.
+A supplier sends a replacement copy of a bill. Has it already been paid? In this [six-line email](examples/distill.txt), the invoice number, quantities and total are embedded in prose. Grok extracted the fields, checked stock and chose to look up earlier receipts for this invoice number. The analyst found **15 units available for 2 requested** and **no prior payment**. The VP approved $250, the critic agreed, and SQLite committed one mock receipt.
 
 [Inspect the Python review](docs/traces/python-9182.json) · [Follow the Go recheck](docs/traces/go-9183.json) · [Set up](#one-time-setup) · [Try the desk without keys](#try-the-desk-without-keys) · [Review the tests](docs/verification.md) · [Read the brief](issuer/README.md)
 
@@ -16,10 +16,10 @@ The checker verifies the original file digests and pairs each tool request with 
 
 | Source | What to look for |
 | --- | --- |
-| [Python · $250](docs/traces/python-9182.json) | Eight paired calls from extraction through independent critique. Jev checked the source and payment instructions. The final event records the mock receipt. |
-| [Go · $10,800](docs/traces/go-9183.json) | Twelve paired calls. The VP questioned the $10,800 total and available stock. The critic agreed. The analyst checked stock, source and order again and confirmed 3 × $3,600 with five units available. Final approval timed out, so the invoice stayed unpaid. |
+| [Python · $250](docs/traces/python-9182.json) | Six paired tool calls. Grok checked for a previous payment before approving the replacement copy. Jev checked the source and payment instructions. One mock receipt. |
+| [Go · $10,800](docs/traces/go-9183.json) | Eleven paired tool calls. The VP asked the analyst to verify price and stock again. Three fresh reads confirmed 3 × $3,600 and five units available. The VP approved, the critic concurred and SQLite recorded one mock receipt. |
 
-The $10,000 rule requires extra scrutiny. The VP chooses the question and the analyst chooses how to investigate it. Every payment in this demo is simulated.
+The $10,000 rule requires extra scrutiny. The VP chooses the question and the analyst chooses how to investigate it. Every payment in this demo is simulated. The [timing breakdown](docs/verification.md#where-the-time-went) separates time in Grok requests from local pacing and retry delays.
 
 To run the examples with **live inference** after setup, use either host. The first tests extraction from prose. The second puts a $10,800 purchase through the additional VP review.
 
@@ -42,7 +42,7 @@ This one command runs every stage. It finds the local environment, initializes S
 
 The sample set names the first file `invoice_1001.txt`. If the brief’s example path is absent, the launcher resolves `invoice1.txt` to that hash-checked original. The output records `example_alias`. A clean approval produces a $5,000 simulated receipt. Repeating it rechecks the evidence and reuses the receipt.
 
-For Go, run `./review --invoice_path=data/invoices/invoice1.txt`. Both hosts share the live SQLite ledger and the same graph. Go runs the graph in a restricted worker and implements its own tools, policy, payment and HTTP service.
+Python is the reference entry point. For the alternative Go service, run `./review --invoice_path=data/invoices/invoice1.txt`. Go handles concurrent intake, HTTP, evidence tools and settlement. It runs the same Python LangGraph workflow in a restricted worker. Both hosts share the SQLite ledger and tool contracts, so a repeat on either host can find the same receipt.
 
 ### Trace the [four stages](issuer/README.md#workflow)
 
@@ -135,7 +135,7 @@ curl --json '{"fixture":"invoice_1004.json","review_only":true}' http://127.0.0.
 curl 'http://127.0.0.1:8765/api/runs?status=needs_review'
 ```
 
-`GET /api/runs/{id}` retrieves a saved case. `GET /api/progress` reports recorded steps of the active agent run. Search the whole ledger using `q`, `status`, `view=all|current|inbox` and `page`. The desk displays 25 attempts per page and the API displays 100. Choose **Open exceptions** to see the latest unresolved holds and rejections.
+`GET /api/runs/{id}` retrieves a saved case. `GET /api/progress?fixture=invoice_1001.txt` reports that file’s active steps. Up to three different samples can run concurrently per desk. Starting the same sample twice while it is active returns HTTP 409. The automatic inbox has a separate worker. Search the whole ledger using `q`, `status`, `view=all|current|inbox` and `page`. The desk displays 25 attempts per page and the API displays 100. Choose **Open exceptions** to see the latest unresolved holds and rejections.
 
 ### Challenge a stock decision
 
@@ -155,9 +155,10 @@ The agents can call local tools to inspect a source, read stock and exchange a v
 
 The server listens on loopback. Both entry points use the configured Grok model and discover the project Jev credential automatically. Both ignore global TypeSafe credentials. Keys stay out of command lines and browser forms. A Mac can use an optional owner-managed [Keychain helper](docs/operations.md).
 
-A failed graph or provider leaves payment blocked and records the failure. The CLI returns a nonzero status on execution failure. A correctly handled business rejection is a completed run.
+Unresolved evidence and VP holds stay unpaid as `needs_review`. Confirmed blockers such as a stock shortage produce `rejected`. A failed graph or provider leaves payment blocked and records the failure. The CLI returns a nonzero status on execution failure. A correctly handled business rejection is a completed run.
 
 - [Grok 4.7](https://docs.grok.com/developers/grok-4-7) runs four [role instructions](go-native/roles.json). Only local functions are offered, with hosted tools and response storage disabled. The analyst chooses a read at each turn and can inspect additional evidence after seeing the result. Each investigation has up to five reads and a typed report. The release transaction independently verifies all invoiced units.
+- [Reasoning effort](go-native/toolkit.json) is low for field selection, evidence reads, reporting and the VP lookup. Prose extraction, mapping, the VP recommendation and critique use medium effort. Each `grok_request` records the HTTP status, effort, `request_ms` including network time and `wait_ms` for pacing or backoff. The decision trail summarizes these times.
 - [Jev](https://docs.typesafe.ai/models) gives focused judgments on recovered text, OCR corrections, source warnings and language about settlement or payment instructions. Straightforward inputs can skip both checks. The first Grok selection is blind to the scores. A disagreement about cancellation or a changed destination can send the analyst back to the original wording for a supporting quotation.
 - No request is sent to an email, banking, search or social service. An explicit Grok HTTP 429 permits one delayed retry per rejected request. The client waits at least 61 seconds and honors a longer valid `Retry-After` within the retry budget. A failed provider attempt is visible in the trace. A running inbox can retry that document once after 65 seconds.
 
@@ -185,7 +186,7 @@ flowchart LR
 
 [LangGraph](agents/graph.py) controls the handoffs and feedback. Each role has [separate instructions](go-native/roles.json). Go checks the sequence and exact returned handoffs over a private pipe. Python binds its own tools in process. Neither requires a remote workflow service.
 
-The application retains the original digest. For unfamiliar TXT and PDF layouts, Grok can supply the actual fields and line citations. The [shared verifier](agents/document.py) checks those spans and reconciles the quantities, unit prices, tax, freight and total. A failed check returns a specific discrepancy for one correction. JSON [label recovery](agents/layout.py) preserves the original values. Unresolved scans and conflicting amounts stay unpaid.
+The application retains the original digest. When the parser can read the layout, Grok checks the candidate against the original. For new TXT and PDF inputs with incomplete or unparseable fields, Grok can supply the actual fields and line citations. The [shared verifier](agents/document.py) checks those spans and reconciles the quantities, unit prices, tax, freight and total. A failed check returns a specific discrepancy for one correction. JSON [label recovery](agents/layout.py) preserves the original values. A standalone free-shipping threshold or conditional late fee can stay outside the payable amount. Unexplained charges, conflicting balances and unresolved scans stay unpaid.
 
 A VP hold keeps its original reason, even above the threshold. The policy checks aggregate quantities per SKU, line totals, tax, shipping, due date, USD scope and revisions. At exactly $10,000 the standard review applies. Above that, an otherwise clear live case needs a second analyst lookup and an affirmative VP decision on the refreshed version. A stock discrepancy still blocks payment. The rules and scripted controls retain the policy flag without a live clearance.
 
@@ -193,7 +194,9 @@ A VP hold keeps its original reason, even above the threshold. The policy checks
 
 Acme has one buyer. Stock is required. Known supplier aliases share an identity. A purchase order, when available, adds evidence about price, quantities, currency, due date, tax and freight. An available goods receipt adds a delivery check. Contradictions are reported. An unfamiliar invoice can clear on stock alone. The prototype does not manufacture an order, delivery or vendor account.
 
-The [shared ledger](go-native/ledger.sql) stores document versions, findings, decisions, consumed approvals and mock receipts. When a delivery is part of the payment evidence, the transaction links it to one obligation. The business key permits one receipt across formats, host processes and retries. The inventory snapshot stays unchanged. A later delivery discrepancy is visible on revalidation and cannot issue a second payment.
+The [shared ledger](go-native/ledger.sql) stores document versions, findings, decisions, consumed approvals and mock receipts. When a delivery is part of the payment evidence, the transaction links it to one obligation. The business key permits one receipt across formats, host processes and retries. Paying a supplier does not dispatch inventory. The transaction rereads stock and prevents a second invoice from claiming an allocated delivery. For a stock-only invoice there is no delivery to allocate. Separate obligations can pass against the same snapshot. A stock reservation system would require a different rule.
+
+[Sample purchasing data](go-native/demo.sql) seeds empty demo ledgers. Supplier addresses, order terms and receiving records come from SQLite. Reopening a ledger preserves edits and deletions.
 
 ## Verify
 

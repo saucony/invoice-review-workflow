@@ -23,6 +23,9 @@ import (
 //go:embed ledger.sql
 var schema string
 
+//go:embed demo.sql
+var demoData string
+
 type database struct{ conn *C.sqlite3 }
 
 func openDatabase(path string) (*database, error) {
@@ -39,7 +42,7 @@ func openDatabase(path string) (*database, error) {
 		return nil, err
 	}
 	C.sqlite3_busy_timeout(db.conn, 10000)
-	if err := db.script(schema); err != nil {
+	if err := db.script(schema + "\n" + demoData); err != nil {
 		db.close()
 		return nil, err
 	}

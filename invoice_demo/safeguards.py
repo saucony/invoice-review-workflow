@@ -4,8 +4,8 @@ from decimal import Decimal
 import json
 import re
 
-from .contracts import ParseError, date_text, is_dated, vendor_key
-from .purchasing import ALIASES, SHARED
+from .contracts import ParseError, date_text, is_dated
+from .purchasing import SHARED
 
 POLICY = json.loads((SHARED / "source_policy.json").read_text())
 VOID = re.compile(POLICY["cancelled"])
@@ -51,9 +51,8 @@ def guard(inv, source, issued="", rate=None, address="", *, text=False):
         warnings.append(POLICY["references"])
     if references:
         inv = replace(inv, purchase_order="PO-" + sorted(references)[0])
-    vendor = vendor_key(inv.vendor)
-    if address and POLICY["addresses"].get(ALIASES.get(vendor, vendor)) != address:
-        warnings.append(POLICY["branch"])
+    if address:
+        inv = replace(inv, vendor_address=address)
     if text:
         issued = (DATE.findall(source) or [""])[0]
         issued = re.sub(r"(?<=-)[0-9O]{4}$", lambda m: m[0].replace("O", "0"), issued.strip())

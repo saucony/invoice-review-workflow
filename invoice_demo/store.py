@@ -64,7 +64,7 @@ class Store:
         self.db.row_factory = sqlite3.Row
         with self.db:
             schema = Path(__file__).resolve().parents[1] / "go-native" / "ledger.sql"
-            self.db.executescript(schema.read_text())
+            self.db.executescript(schema.read_text() + "\n" + schema.with_name("demo.sql").read_text())
 
     @contextmanager
     def atomic(self):

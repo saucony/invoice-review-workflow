@@ -8,11 +8,13 @@ Python and Go share `var/reviews.sqlite3` for live work. Scripted and rules runs
 
 While either server is running, new invoices in its input folder and committed rows in `incoming_invoices` enter the same queue. Only use synthetic documents that can be sent to the configured providers. Select a dedicated directory with `INVOICE_INBOX`. New TXT, PDF, JSON, XML and CSV arrivals are reviewed automatically. Hidden files, symbolic links and untouched example files in the default directory are skipped. For a new file, write to a temporary name and rename it after closing. For a PDF in SQLite insert the actual file bytes as a BLOB.
 
+Up to three distinct sample reviews can run alongside an inbox worker. The desk prevents an overlapping launch of the same sample. An unfiltered `/api/progress` returns events only when a single run is active. Add `?fixture=invoice_1001.txt` to follow an individual sample. Within a desk, live requests share a pacing clock and provider cooldown. Each process has its own clock.
+
 The desk polls for arrivals every three seconds while visible. A completed arrival updates the history and totals. When a reviewer is typing a query or interacting with a result, the banner still displays incoming decisions and the history refresh waits until the reviewer finishes.
 
 The two hosts share SQLite claims. They can consume the same queue. Original bytes remain with the incoming row. A replacement creates a new claim, and a superseded in-flight copy can no longer issue a receipt. Reposting identical content can reuse a completed receipt when stock, purchasing evidence and invoice identity still match. Submit the invoice again to check changed buyer records. An order or stock edit by itself does not enqueue an invoice.
 
-A full live review ends in a receipt, a reused receipt or a recorded rejection. An interruption leaves an unpaid attempt. `--review-only` skips payment. The original dossier and new outcome remain distinct in **All attempts**.
+A full live review can issue or reuse a receipt, reject a confirmed violation or leave uncertain evidence unpaid as `needs_review`. The live graph never waits for a person to approve a stage. A new attempt checks current evidence. `--review-only` skips payment. The original dossier and new outcome remain distinct in **All attempts**.
 
 ## Inspect a decision
 
@@ -50,7 +52,7 @@ The comparison shows the immediately preceding attempt on the same obligation. I
 
 ## Recover safely
 
-A live graph records progress in SQLite. The extractor can reread once and the analyst can refresh once. HTTP 429 permits one timed retry. A direct command records other interruptions. The running inbox can claim an interrupted review a second time after 65 seconds. A stopped worker’s claim expires after eighteen minutes, leaving time for a fifteen-minute agent review and final storage. A one-pass consumer exits when no work is ready. Separate servers share the ledger and use separate provider rate limiters.
+A live graph records progress in SQLite. Both hosts give it a 15-minute budget. The decision trail uses `grok_request` events to total elapsed HTTP time separately from client pacing and rate-limit waits. These events include attempts that receive HTTP 429. The extractor can reread once and the analyst can refresh once. HTTP 429 permits one timed retry. A direct command records other interruptions. The running inbox can claim an interrupted review a second time after 65 seconds. A stopped worker’s claim expires after eighteen minutes, leaving time for a fifteen-minute agent review and final storage. A one-pass consumer exits when no work is ready. Separate servers share the ledger and use separate provider rate limiters.
 
 The next history or case read after ten minutes without progress converts an interrupted graph job into an unpaid review. An eventual late answer cannot commit a second decision. New attempts can incur inference charges. The mock receipt remains unique per obligation. The watcher runs only while the local server is open.
 

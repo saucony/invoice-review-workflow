@@ -169,7 +169,7 @@ class Inbox:
             stop.wait(1)
 
 
-def run_python(db_path, provider, lock, active, stop, once=False):
+def run_python(db_path, provider, active, stop, once=False):
     from .agents import AgentRun
     from .store import Store
     with closing(Store(db_path)) as store:
@@ -185,14 +185,13 @@ def run_python(db_path, provider, lock, active, stop, once=False):
                     with store.atomic():
                         store.register(doc.invoice, digest, path.name)
                 return
-            with lock:
-                try:
-                    result = AgentRun(store,provider,progress=active).run(path, run_id=claim)
-                    if once:
-                        print(json.dumps(dict(result,trace=store.trace(result["run_id"]))),flush=True)
-                    return result
-                finally:
-                    active.clear()
+            try:
+                result = AgentRun(store, provider, progress=active).run(path, run_id=claim)
+                if once:
+                    print(json.dumps(dict(result,trace=store.trace(result["run_id"]))),flush=True)
+                return result
+            finally:
+                active.clear()
         queue = Inbox(store.db,os.environ.get("INVOICE_INBOX"))
         if once:
             queue.drain(consume,True)

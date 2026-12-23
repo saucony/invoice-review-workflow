@@ -12,7 +12,7 @@ from .contracts import Finding, ParseError, cents, date_text
 from .investigation import SEMANTIC, investigate
 from .fixtures import fixtures, verified
 from .ingest import read_document, LINE_PATTERNS, parse, parse_text, run_local, source_text
-from .providers import ROLES, JEV, Unavailable, prompt, schema
+from .providers import ROLES, JEV, Unavailable, prompt, schema, review_context
 from .store import business_key, payment_version, now
 from .validation import VP_REVIEW_THRESHOLD_CENTS
 from .workflow import Document, DraftDecision, Workflow
@@ -340,6 +340,13 @@ class AgentRun:
         return recovered, answer["reason"]
 
     def run(self, path: Path, review_only=False, *, run_id=None):
+        token = review_context.set((self.deadline, self.log))
+        try:
+            return self._run(path, review_only, run_id=run_id)
+        finally:
+            review_context.reset(token)
+
+    def _run(self, path, review_only, *, run_id):
         # The desk resolves registered fixtures. The CLI can also name a new invoice.
         path = path.absolute()
         pinned = path in fixtures()

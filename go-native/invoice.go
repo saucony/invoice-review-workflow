@@ -35,6 +35,7 @@ type invoice struct {
 	Shipping      int64    `json:"shipping_cents"`
 	Revision      string   `json:"revision"`
 	PurchaseOrder string   `json:"purchase_order,omitempty"`
+	VendorAddress string   `json:"vendor_address,omitempty"`
 	Warnings      []string `json:"source_warnings"`
 }
 
